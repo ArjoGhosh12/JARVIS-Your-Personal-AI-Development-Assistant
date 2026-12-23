@@ -356,7 +356,6 @@ conda activate jarvis
 
 ```powershell
 python -m pip install -r requirements.txt
-python -m pip install ddgs tzdata
 ```
 
 ### Step 4 — Configure Environment Variables
@@ -582,77 +581,77 @@ Get-Content .\logs\island.log -Encoding UTF8 -Tail 50 -Wait
 
 ## 📈 Development Roadmap
 
-### Phase 1 — Core Voice Assistant
+### Version 1 — Core Voice Assistant
 
-- [x] Wake-word detection
-- [x] Speech recognition
-- [x] Speech synthesis
-- [x] LLM integration
-- [x] Desktop automation
+- Wake-word detection
+- Speech recognition
+- Speech synthesis
+- LLM integration
+- Desktop automation
 
-### Phase 2 — Desktop Experience
+### Version 2 — Desktop Experience
 
-- [x] Interactive HUD dashboard
-- [x] Dynamic Island
-- [x] System telemetry
-- [x] Windows startup integration
-- [x] Background process management
+- Interactive HUD dashboard
+- Dynamic Island
+- System telemetry
+- Windows startup integration
+- Background process management
 
-### Phase 3 — Developer Intelligence
+### Version 3 — Developer Intelligence
 
-- [x] Project discovery
-- [x] Framework detection
-- [x] Development service management
-- [x] Git intelligence
-- [x] Environment inspection
+- Project discovery
+- Framework detection
+- Development service management
+- Git intelligence
+- Environment inspection
 
-### Phase 4 — Advanced Intelligence
+### Version 4 — Advanced Intelligence
 
-- [x] Real-time weather information
-- [x] International time information
-- [x] Speech formatting
-- [x] Internet research implementation
-- [x] Live news implementation
-- [x] Codebase analysis implementation
-- [x] Python AST analysis
-- [x] Development log analysis
-- [ ] Internet search reliability improvements
-- [ ] Tavily Search API integration
-- [ ] Semantic codebase search
-- [ ] Codebase RAG
-- [ ] Vector-based project knowledge
+- Real-time weather information
+- International time information
+- Speech formatting
+- Internet research implementation
+- Live news implementation
+- Codebase analysis implementation
+- Python AST analysis
+- Development log analysis
+- Internet search reliability improvements
+- Tavily Search API integration
+- Semantic codebase search
+- Codebase RAG
+- Vector-based project knowledge
 
-### Phase 5 — Persistent Memory and Productivity
+### Version 5 — Persistent Memory and Productivity
 
-- [ ] SQLite-based long-term memory
-- [ ] Conversation persistence
-- [ ] User preference learning
-- [ ] Task management
-- [ ] Reminders and scheduling
-- [ ] Calendar integration
-- [ ] Proactive notifications
+- SQLite-based long-term memory
+- Conversation persistence
+- User preference learning
+- Task management
+- Reminders and scheduling
+- Calendar integration
+- Proactive notifications
 
-### Phase 6 — Autonomous Development Agent
+### Version 6 — Autonomous Development Agent
 
-- [ ] Intelligent code generation
-- [ ] Approval-gated source code modification
-- [ ] Automated debugging
-- [ ] Automated software testing
-- [ ] Git commit assistance
-- [ ] Dependency management
-- [ ] Code rollback mechanisms
-- [ ] Machine learning experiment management
+- Intelligent code generation
+- Approval-gated source code modification
+- Automated debugging
+- Automated software testing
+- Git commit assistance
+- Dependency management
+- Code rollback mechanisms
+- Machine learning experiment management
 
-### Phase 7 — Multi-Agent Architecture
+### Version 7 — Multi-Agent Architecture
 
-- [ ] Research Agent
-- [ ] Coding Agent
-- [ ] System Monitoring Agent
-- [ ] Productivity Agent
-- [ ] Planning Agent
-- [ ] Agent orchestration
-- [ ] MCP integration
-- [ ] Autonomous task execution
+- Research Agent
+- Coding Agent
+- System Monitoring Agent
+- Productivity Agent
+- Planning Agent
+- Agent orchestration
+- MCP integration
+- Autonomous task execution
 
 ---
 
@@ -696,8 +695,6 @@ The envisioned system will combine persistent memory, semantic codebase understa
 ### Arjo Ghosh
 
 Software Developer | AI/ML Enthusiast | Full-Stack Developer
-
-Interested in Artificial Intelligence, Large Language Models, Machine Learning, Computer Vision, GPU Computing and intelligent software systems.
 
 ---
 
