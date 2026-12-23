@@ -1,0 +1,408 @@
+
+import re
+
+
+# ==========================================================
+# TOOL GROUPS
+# ==========================================================
+
+TOOL_GROUPS = {
+
+    "desktop": {
+        "open_app",
+        "open_website",
+        "web_search",
+        "media",
+        "system_info"
+    },
+
+    "projects": {
+        "list_projects",
+        "open_project",
+        "open_project_folder",
+        "discover_development_projects",
+        "discover_project_services"
+    },
+
+    "servers": {
+        "list_configured_services",
+        "start_project",
+        "open_and_start_project",
+        "start_development_service",
+        "stop_development_service",
+        "restart_development_service",
+        "development_service_status",
+        "open_development_website",
+        "read_development_logs",
+        "monitor_development_services",
+        "stop_all_development_services",
+        "developer_system_resources"
+    },
+
+    "git": {
+        "project_git_status",
+        "project_git_branches",
+        "project_git_history",
+        "project_git_changes",
+        "project_git_staged_changes"
+    },
+
+    "environment": {
+        "inspect_project_environment"
+    },
+
+    "notes": {
+        "add_note",
+        "read_notes"
+    },
+
+    "codebase": {
+        "inspect_project_structure",
+        "search_project_code",
+        "read_project_source",
+        "find_project_todos",
+        "list_python_symbols",
+        "analyze_development_errors"
+    },
+
+    "advanced": {
+        "read_file",
+        "type_text",
+        "run_command"
+    },
+
+    "live_information": {
+        "get_city_time",
+        "get_weather",
+        "get_weather_forecast"
+    },
+
+    "internet": {
+        "search_internet",
+        "search_news"
+    }
+}
+
+
+# ==========================================================
+# ROUTING KEYWORDS
+# ==========================================================
+
+KEYWORDS = {
+
+    "desktop": [
+        "calculator",
+        "chrome",
+        "notepad",
+        "volume",
+        "music",
+        "cpu",
+        "ram",
+        "battery",
+        "google",
+        "browser",
+        "application",
+        "vs code",
+        "task manager",
+        "settings"
+    ],
+
+    "projects": [
+        "project",
+        "projects",
+        "floodwatch",
+        "visiondrive",
+        "jarvis",
+        "cuda",
+        "copilot",
+        "workspace",
+        "framework",
+        "discover",
+        "repository"
+    ],
+
+    "servers": [
+        "server",
+        "frontend",
+        "backend",
+        "localhost",
+        "service",
+        "services",
+        "restart",
+        "port",
+        "logs",
+        "running",
+        "start",
+        "stop"
+    ],
+
+    "git": [
+        "git",
+        "commit",
+        "branch",
+        "branches",
+        "staged",
+        "unstaged",
+        "diff",
+        "git status",
+        "git history",
+        "git changes"
+    ],
+
+    "environment": [
+        "environment",
+        "dependency",
+        "dependencies",
+        "interpreter",
+        "virtualenv",
+        "conda",
+        "python version",
+        "node version"
+    ],
+
+    "notes": [
+        "note",
+        "notes",
+        "remember"
+    ],
+
+    "codebase": [
+        "source code",
+        "codebase",
+        "function",
+        "functions",
+        "class",
+        "classes",
+        "method",
+        "methods",
+        "architecture",
+        "implementation",
+        "project structure",
+        "file structure",
+        "directory structure",
+        "inspect",
+        "todo",
+        "fixme",
+        "debug",
+        "error",
+        "traceback",
+        "exception",
+        "implemented",
+        "syntax",
+        "analyze",
+        "analyse"
+    ],
+
+    "advanced": [
+        "shell command",
+        "powershell command",
+        "terminal command",
+        "read file",
+        "type text",
+        "execute command",
+        "run command"
+    ],
+
+    "live_information": [
+        "time",
+        "timezone",
+        "weather",
+        "temperature",
+        "humidity",
+        "rain",
+        "raining",
+        "forecast",
+        "wind",
+        "sunny",
+        "cloudy",
+        "degrees",
+        "hot",
+        "cold",
+        "climate",
+        "snow"
+    ],
+
+    "internet": [
+        "search the internet",
+        "search online",
+        "look up",
+        "research",
+        "latest",
+        "recent",
+        "news",
+        "headlines",
+        "current affairs",
+        "who is",
+        "who was",
+        "what happened",
+        "release date",
+        "find information",
+        "current version",
+        "latest version"
+    ]
+}
+
+
+# ==========================================================
+# KEYWORD MATCHING
+# ==========================================================
+
+def contains_keyword(text, keyword):
+
+    pattern = (
+        r"(?<!\w)"
+        + re.escape(keyword)
+        + r"(?!\w)"
+    )
+
+    return bool(re.search(pattern, text))
+
+
+def matches_group(text, group):
+
+    return any(
+        contains_keyword(text, keyword)
+        for keyword in KEYWORDS.get(group, [])
+    )
+
+
+# ==========================================================
+# TOOL FILTERING
+# ==========================================================
+
+def filter_tools(all_tools, selected_names):
+
+    return [
+        tool
+        for tool in all_tools
+        if tool.get("function", {}).get("name")
+        in selected_names
+    ]
+
+
+# ==========================================================
+# MAIN TOOL ROUTER
+# ==========================================================
+
+def select_tools(command, all_tools):
+
+    text = " ".join(
+        str(command).casefold().split()
+    )
+
+    selected_groups = set()
+
+    explicit_browser_request = any(
+        phrase in text
+        for phrase in [
+            "open google",
+            "open browser",
+            "open chrome",
+            "open website",
+            "search on google",
+            "open in browser"
+        ]
+    )
+
+    explicit_research_request = any(
+        phrase in text
+        for phrase in [
+            "search the internet",
+            "search online",
+            "research",
+            "look up"
+        ]
+    )
+
+    research_request = matches_group(
+        text, "internet"
+    )
+
+    git_request = matches_group(
+        text, "git"
+    )
+
+    codebase_request = matches_group(
+        text, "codebase"
+    )
+
+    project_request = matches_group(
+        text, "projects"
+    )
+
+    live_request = matches_group(
+        text, "live_information"
+    )
+
+    # Explicit browser commands
+    if explicit_browser_request:
+
+        selected_groups.add("desktop")
+
+    # Git operations take priority over generic
+    # words such as "latest" and "history".
+    elif git_request and not explicit_research_request:
+
+        selected_groups.add("git")
+
+    # Weather and world clock
+    elif live_request and not explicit_research_request:
+
+        selected_groups.add("live_information")
+
+    # Private project analysis
+    elif (
+        codebase_request
+        and project_request
+        and not explicit_research_request
+    ):
+
+        selected_groups.add("codebase")
+        selected_groups.add("projects")
+
+    # Internet research
+    elif research_request:
+
+        selected_groups.add("internet")
+
+    # General routing
+    else:
+
+        for group in TOOL_GROUPS:
+
+            if matches_group(text, group):
+
+                selected_groups.add(group)
+
+    # Default tools
+    if not selected_groups:
+
+        selected_groups.add("desktop")
+
+    selected_names = set()
+
+    for group in selected_groups:
+
+        selected_names.update(
+            TOOL_GROUPS.get(group, set())
+        )
+
+    selected_tools = filter_tools(
+        all_tools,
+        selected_names
+    )
+
+    print(
+        f"[ROUTER] Groups: "
+        f"{', '.join(sorted(selected_groups))}",
+        flush=True
+    )
+
+    print(
+        f"[ROUTER] Selected "
+        f"{len(selected_tools)} of "
+        f"{len(all_tools)} tools",
+        flush=True
+    )
+
+    return selected_tools

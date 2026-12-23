@@ -1,0 +1,38 @@
+
+{
+    "FloodWatch": {
+        "frontend": {
+            "enabled": false,
+            "cwd": "C:/Users/MSI/Desktop/Flash Flood Prediction System for Hilly Regions/frontend",
+            "command": ["npm", "run", "dev"],
+            "port": 5173,
+            "url": "http://localhost:5173"
+        },
+        "backend": {
+            "enabled": false,
+            "cwd": "C:/Users/MSI/Desktop/Flash Flood Prediction System for Hilly Regions/backend",
+            "command": [
+                "python",
+                "-m",
+                "uvicorn",
+                "main:app",
+                "--port",
+                "8000"
+            ],
+            "port": 8000,
+            "url": "http://localhost:8000/docs"
+        }
+    },
+    "VisionDrive": {
+        "application": {
+            "enabled": false,
+            "cwd": "C:/Users/MSI/Desktop/VisionDrive-YOLO based object detection",
+            "command": [
+                "python",
+                "realtime_adas.py"
+            ],
+            "port": null,
+            "url": null
+        }
+    }
+}

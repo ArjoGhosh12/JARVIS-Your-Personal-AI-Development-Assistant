@@ -1,0 +1,68 @@
+import sys
+import time
+import subprocess
+import traceback
+from pathlib import Path
+from desktop.process_manager import ProcessManager
+from desktop.session_lock import SessionLock
+from core.hud_client import hud
+
+BASE_DIR = Path(__file__).resolve().parent
+QT_PYTHON = Path.home() / "miniconda3/envs/jarvis/python.exe"
+MAX_RESTARTS = 3
+
+def main():
+    lock = SessionLock(r"Local\ArjoJarvisSupervisor")
+    if not lock.acquired:
+        lock.close()
+        print("[JARVIS] Already running.")
+        return
+    manager = ProcessManager()
+    island = None
+    owns = False
+    retries = 0
+    monitor = True
+    try:
+        if Path(sys.executable).resolve() != QT_PYTHON.resolve():
+            raise RuntimeError("Use the Conda jarvis interpreter.")
+        subprocess.run([sys.executable, "-c",
+                        "from PySide6.QtWidgets import QApplication"], check=True)
+        if manager.backend_ready():
+            raise RuntimeError("An unmanaged backend is running. Close old JARVIS processes first.")
+        owns = True
+        manager.start_backend()
+        hud.status("INITIALIZING", "Starting voice engine...")
+        manager.start_voice_engine()
+        island = subprocess.Popen([sys.executable, "-u", str(BASE_DIR / "dynamic_island.py")],
+                                  cwd=str(BASE_DIR))
+        while island.poll() is None:
+            if manager.backend.poll() is not None:
+                raise RuntimeError("Backend exited unexpectedly.")
+            voice = manager.voice_engine
+            if monitor and voice is not None and voice.poll() is not None:
+                code = voice.returncode
+                print(f"[VOICE] Exit code: {code}", flush=True)
+                if code == 0:
+                    hud.status("OFFLINE", "Voice engine shut down.")
+                    break
+                if retries >= MAX_RESTARTS:
+                    hud.status("OFFLINE", "Voice failed. Check logs/island.log.")
+                    monitor = False
+                else:
+                    retries += 1
+                    hud.status("INITIALIZING", f"Restarting voice ({retries}/{MAX_RESTARTS})")
+                    time.sleep(3)
+                    if island.poll() is None:
+                        manager.start_voice_engine()
+            time.sleep(0.5)
+    except Exception:
+        traceback.print_exc()
+    finally:
+        if island is not None:
+            manager.stop_process(island)
+        if owns:
+            manager.stop_all()
+        lock.close()
+
+if __name__ == "__main__":
+    main()

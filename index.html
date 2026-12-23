@@ -1,0 +1,776 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1.0">
+
+<title>J.A.R.V.I.S. — Mark IV</title>
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+:root {
+    --cyan: #56e6ff;
+    --background: #02080e;
+    --border: #164457;
+    --accent: #56e6ff;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+        radial-gradient(
+            ellipse at center,
+            #092333,
+            #02080e 65%
+        );
+    color: var(--cyan);
+    font-family: Consolas, monospace;
+}
+
+header {
+    padding: 20px 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+}
+
+.brand {
+    font-size: 30px;
+    letter-spacing: 8px;
+}
+
+.subtitle {
+    font-size: 10px;
+    letter-spacing: 3px;
+    opacity: .6;
+    margin-top: 5px;
+}
+
+#connection {
+    color: #ffbf69;
+    font-size: 12px;
+}
+
+.dashboard {
+    display: grid;
+    grid-template-columns: 230px 1fr 230px;
+    gap: 24px;
+    padding: 25px;
+    align-items: center;
+}
+
+.panel {
+    background: rgba(5, 24, 35, .65);
+    border: 1px solid var(--border);
+    padding: 18px;
+    border-radius: 5px;
+}
+
+.panel-title {
+    font-size: 11px;
+    letter-spacing: 2px;
+    opacity: .8;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    margin-bottom: 20px;
+}
+
+.metric {
+    margin-bottom: 25px;
+}
+
+.metric-label {
+    font-size: 11px;
+    opacity: .7;
+}
+
+.metric-value {
+    font-size: 28px;
+    margin: 8px 0;
+}
+
+.progress {
+    height: 4px;
+    background: #102b38;
+}
+
+.progress-fill {
+    height: 100%;
+    background: var(--cyan);
+    width: 0%;
+    transition: width .5s;
+    box-shadow: 0 0 8px var(--cyan);
+}
+
+.core-container {
+    text-align: center;
+}
+
+.reactor {
+    width: min(380px, 85vw);
+    aspect-ratio: 1;
+    margin: auto;
+    position: relative;
+    display: grid;
+    place-items: center;
+}
+
+.ring {
+    position: absolute;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    transition: border-color .4s;
+}
+
+.ring-1 {
+    inset: 0;
+    border-style: dashed;
+    opacity: .4;
+    animation: rotate 40s linear infinite;
+}
+
+.ring-2 {
+    inset: 14px;
+    border-width: 7px;
+    border-left-color: transparent;
+    border-right-color: transparent;
+    animation: rotate 12s linear infinite;
+}
+
+.ring-3 {
+    inset: 32px;
+    border-style: dotted;
+    animation: reverse 25s linear infinite;
+}
+
+.ring-4 {
+    inset: 50px;
+    border-width: 5px;
+    border-top-color: transparent;
+    border-bottom-color: transparent;
+    animation: reverse 8s linear infinite;
+}
+
+.ring-5 {
+    inset: 70px;
+    opacity: .5;
+    box-shadow:
+        0 0 25px var(--accent),
+        inset 0 0 20px var(--accent);
+}
+
+.ring-6 {
+    inset: 92px;
+    border-style: dashed;
+    animation: rotate 20s linear infinite;
+}
+
+.core {
+    width: 43%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    background: radial-gradient(
+        circle,
+        #124b60,
+        #03111a
+    );
+    box-shadow:
+        0 0 35px var(--accent),
+        inset 0 0 25px var(--accent);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+.core-name {
+    font-size: 23px;
+    letter-spacing: 4px;
+    color: #e1faff;
+}
+
+#status {
+    font-size: 10px;
+    margin-top: 10px;
+    color: var(--accent);
+}
+
+#message {
+    min-height: 45px;
+    margin: 25px 0 10px;
+    font-size: 13px;
+    color: #b7e7f2;
+    line-height: 1.6;
+}
+
+.waveform {
+    height: 55px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 4px;
+}
+
+.waveform span {
+    width: 3px;
+    height: 35px;
+    background: var(--accent);
+    border-radius: 3px;
+    transform: scaleY(.1);
+}
+
+.active .waveform span {
+    animation: wave .8s ease-in-out infinite;
+}
+
+.bottom {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 20px;
+    padding: 0 25px 25px;
+}
+
+.scroll-panel {
+    height: 220px;
+    overflow-y: auto;
+}
+
+.chat-message {
+    padding: 10px;
+    margin-bottom: 8px;
+    border-left: 2px solid var(--cyan);
+    background: #0a202b;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.chat-message.user {
+    border-color: #9d8cff;
+}
+
+.log-entry {
+    font-size: 11px;
+    line-height: 1.8;
+    padding: 6px 0;
+    border-bottom: 1px solid #102b38;
+    overflow-wrap: anywhere;
+}
+
+.time {
+    font-size: 10px;
+    opacity: .5;
+}
+
+#clock {
+    font-size: 27px;
+}
+
+#date {
+    font-size: 11px;
+    opacity: .7;
+    margin: 8px 0 25px;
+}
+
+button {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--cyan);
+    padding: 10px 16px;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #123340;
+}
+
+footer {
+    text-align: center;
+    padding: 15px;
+    font-size: 10px;
+    opacity: .5;
+    letter-spacing: 2px;
+}
+
+@keyframes rotate {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes reverse {
+    to { transform: rotate(-360deg); }
+}
+
+@keyframes wave {
+    0%, 100% {
+        transform: scaleY(.15);
+    }
+    50% {
+        transform: scaleY(1);
+    }
+}
+
+@media (max-width: 950px) {
+
+    .dashboard {
+        grid-template-columns: 1fr;
+    }
+
+    .bottom {
+        grid-template-columns: 1fr;
+    }
+
+    .core-container {
+        grid-row: 1;
+    }
+
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+
+    <div>
+        <div class="brand">J.A.R.V.I.S.</div>
+
+        <div class="subtitle">
+            MARK IV — NEURAL INTERFACE
+        </div>
+    </div>
+
+    <div id="connection">
+        CONNECTING
+    </div>
+
+</header>
+
+<main class="dashboard">
+
+    <section class="panel">
+
+        <div class="panel-title">
+            SYSTEM TELEMETRY
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">
+                CPU UTILIZATION
+            </div>
+            <div class="metric-value" id="cpu">
+                --%
+            </div>
+            <div class="progress">
+                <div class="progress-fill"
+                     id="cpu-bar"></div>
+            </div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">
+                MEMORY UTILIZATION
+            </div>
+            <div class="metric-value" id="ram">
+                --%
+            </div>
+            <div class="progress">
+                <div class="progress-fill"
+                     id="ram-bar"></div>
+            </div>
+            <small id="ram-detail"></small>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">
+                DISK UTILIZATION
+            </div>
+            <div class="metric-value" id="disk">
+                --%
+            </div>
+            <div class="progress">
+                <div class="progress-fill"
+                     id="disk-bar"></div>
+            </div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">
+                CPU FREQUENCY
+            </div>
+            <div class="metric-value" id="frequency">
+                --
+            </div>
+        </div>
+
+    </section>
+
+    <section class="core-container">
+
+        <div class="reactor">
+
+            <div class="ring ring-1"></div>
+            <div class="ring ring-2"></div>
+            <div class="ring ring-3"></div>
+            <div class="ring ring-4"></div>
+            <div class="ring ring-5"></div>
+            <div class="ring ring-6"></div>
+
+            <div class="core">
+
+                <div class="core-name">
+                    JARVIS
+                </div>
+
+                <div id="status">
+                    STANDBY
+                </div>
+
+            </div>
+
+        </div>
+
+        <div id="message">
+            Awaiting neural connection...
+        </div>
+
+        <div class="waveform" id="waveform"></div>
+
+        <button onclick="toggleFullscreen()">
+            FULLSCREEN
+        </button>
+
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-title">
+            OPERATIONAL STATUS
+        </div>
+
+        <div id="clock">--:--:--</div>
+        <div id="date"></div>
+
+        <div class="metric">
+
+            <div class="metric-label">
+                BATTERY LEVEL
+            </div>
+
+            <div class="metric-value"
+                 id="battery">--%</div>
+
+            <div class="progress">
+                <div class="progress-fill"
+                     id="battery-bar"></div>
+            </div>
+
+            <small id="charging"></small>
+
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">AI ENGINE</div>
+            <div style="margin-top:8px">
+                GROQ LLM
+            </div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">
+                SPEECH ENGINE
+            </div>
+            <div style="margin-top:8px">
+                FASTER WHISPER
+            </div>
+        </div>
+
+        <div class="metric">
+            <div class="metric-label">
+                WAKE WORD
+            </div>
+            <div style="margin-top:8px">
+                HEY JARVIS
+            </div>
+        </div>
+
+    </section>
+
+</main>
+
+<div class="bottom">
+
+    <section class="panel">
+
+        <div class="panel-title">
+            COMMUNICATION HISTORY
+        </div>
+
+        <div class="scroll-panel"
+             id="conversation"></div>
+
+    </section>
+
+    <section class="panel">
+
+        <div class="panel-title">
+            SYSTEM EXECUTION LOG
+        </div>
+
+        <div class="scroll-panel"
+             id="logs"></div>
+
+    </section>
+
+</div>
+
+<footer>
+    J.A.R.V.I.S. PERSONAL AI SYSTEM — MARK IV
+</footer>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+let socket;
+
+let lastConversation = "";
+let lastLogs = "";
+
+const colors = {
+
+    INITIALIZING: "#9d8cff",
+    STANDBY: "#56e6ff",
+    LISTENING: "#35ff9e",
+    TRANSCRIBING: "#9d8cff",
+    THINKING: "#ffc857",
+    EXECUTING: "#ff9f43",
+    SPEAKING: "#56e6ff",
+    "AWAITING APPROVAL": "#ff6961",
+    OFFLINE: "#64748b"
+
+};
+
+for (let i = 0; i < 45; i++) {
+
+    const bar = document.createElement("span");
+
+    bar.style.animationDelay =
+        `${i * 0.035}s`;
+
+    bar.style.animationDuration =
+        `${0.5 + Math.random() * 0.7}s`;
+
+    $("waveform").appendChild(bar);
+
+}
+
+function setMetric(name, value) {
+
+    $(name).textContent =
+        value == null ? "N/A" : `${value}%`;
+
+    $(`${name}-bar`).style.width =
+        `${Math.max(0, Math.min(100, value || 0))}%`;
+
+}
+
+function updateTelemetry(data) {
+
+    setMetric("cpu", data.cpu);
+    setMetric("ram", data.ram);
+    setMetric("disk", data.disk);
+    setMetric("battery", data.battery);
+
+    $("clock").textContent = data.time;
+    $("date").textContent = data.date;
+
+    $("ram-detail").textContent =
+        `${data.ram_used} / ${data.ram_total} GB`;
+
+    $("frequency").textContent =
+        data.frequency == null
+        ? "N/A"
+        : `${data.frequency} GHz`;
+
+    $("charging").textContent =
+        data.battery == null
+        ? ""
+        : data.charging
+        ? "Charging"
+        : "On battery";
+
+}
+
+function updateStatus(data) {
+
+    $("status").textContent = data.status;
+    $("message").textContent = data.message;
+
+    document.documentElement.style.setProperty(
+        "--accent",
+        colors[data.status] || "#56e6ff"
+    );
+
+    document.body.classList.toggle(
+        "active",
+        ["LISTENING", "SPEAKING"].includes(
+            data.status
+        )
+    );
+
+}
+
+function updateConversation(messages) {
+
+    const serialized = JSON.stringify(messages);
+
+    if (serialized === lastConversation) return;
+
+    lastConversation = serialized;
+
+    const container = $("conversation");
+
+    container.replaceChildren();
+
+    messages.forEach(message => {
+
+        const item = document.createElement("div");
+
+        item.className =
+            `chat-message ${message.role}`;
+
+        const title = document.createElement("strong");
+
+        title.textContent =
+            message.role === "user"
+            ? "YOU"
+            : "JARVIS";
+
+        const text = document.createElement("div");
+        text.textContent = message.text;
+
+        const time = document.createElement("div");
+
+        time.className = "time";
+        time.textContent = message.time;
+
+        item.append(title, text, time);
+
+        container.appendChild(item);
+
+    });
+
+    container.scrollTop = container.scrollHeight;
+
+}
+
+function updateLogs(logs) {
+
+    const serialized = JSON.stringify(logs);
+
+    if (serialized === lastLogs) return;
+
+    lastLogs = serialized;
+
+    const container = $("logs");
+
+    container.replaceChildren();
+
+    logs.forEach(log => {
+
+        const item = document.createElement("div");
+
+        item.className = "log-entry";
+
+        item.textContent =
+            `[${log.time}] ${log.message}`;
+
+        container.appendChild(item);
+
+    });
+
+    container.scrollTop = container.scrollHeight;
+
+}
+
+function connect() {
+
+    const protocol =
+        location.protocol === "https:"
+        ? "wss"
+        : "ws";
+
+    socket = new WebSocket(
+        `${protocol}://${location.host}/ws`
+    );
+
+    socket.onopen = () => {
+
+        $("connection").textContent =
+            "● SYSTEM ONLINE";
+
+        $("connection").style.color = "#35ff9e";
+
+    };
+
+    socket.onmessage = event => {
+
+        const data = JSON.parse(event.data);
+
+        updateStatus(data);
+        updateTelemetry(data.telemetry);
+        updateConversation(data.conversations);
+        updateLogs(data.logs);
+
+    };
+
+    socket.onclose = () => {
+
+        $("connection").textContent =
+            "● DISCONNECTED";
+
+        $("connection").style.color = "#ff6961";
+
+        $("status").textContent = "OFFLINE";
+
+        document.body.classList.remove("active");
+
+        setTimeout(connect, 2000);
+
+    };
+
+    socket.onerror = () => socket.close();
+
+}
+
+function toggleFullscreen() {
+
+    if (!document.fullscreenElement) {
+
+        document.documentElement.requestFullscreen();
+
+    } else {
+
+        document.exitFullscreen();
+
+    }
+
+}
+
+connect();
+
+</script>
+
+</body>
+</html>

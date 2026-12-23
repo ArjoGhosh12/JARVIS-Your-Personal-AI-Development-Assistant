@@ -1,0 +1,102 @@
+
+{
+    "FloodWatch": {
+        "aliases": [
+            "floodwatch",
+            "flood watch",
+            "flood prediction",
+            "flash flood",
+            "flood project",
+            "disaster management"
+        ],
+        "path": "C:/Users/MSI/Desktop/Flash Flood Prediction System for Hilly Regions",
+        "description": "Machine learning and geospatial intelligence platform for flash flood hazard prediction.",
+        "services": []
+    },
+    "VisionDrive": {
+        "aliases": [
+            "visiondrive",
+            "vision drive",
+            "yolo",
+            "adas",
+            "object detection",
+            "driver assistance",
+            "computer vision"
+        ],
+        "path": "C:/Users/MSI/Desktop/VisionDrive-YOLO based object detection",
+        "description": "Intelligent driver assistance system using YOLO, depth estimation, collision warning and lane detection.",
+        "services": []
+    },
+    "Car Copilot": {
+        "aliases": [
+            "car copilot",
+            "car co-pilot",
+            "ambiguity aware",
+            "nlu",
+            "intent interpreter",
+            "vehicle assistant"
+        ],
+        "path": "C:/Users/MSI/Desktop/Ambiguity aware in car-copilot",
+        "description": "Ambiguity-aware in-vehicle assistant with natural language understanding and intent interpretation.",
+        "services": []
+    },
+    "CUDA Programming": {
+        "aliases": [
+            "cuda",
+            "cuda programming",
+            "gpu programming",
+            "parallel computing",
+            "rodinia",
+            "gpu project"
+        ],
+        "path": "C:/Users/MSI/Desktop/CUDA-Programming",
+        "description": "CUDA programming, GPU computing, parallel algorithms and Rodinia benchmark experiments.",
+        "services": []
+    },
+    "Generative AI": {
+        "aliases": [
+            "generative ai",
+            "gen ai",
+            "genai",
+            "llm",
+            "rag",
+            "large language model"
+        ],
+        "path": "C:/Users/MSI/Desktop/Generative AI-LLM",
+        "description": "Generative AI, large language models, retrieval augmented generation and AI applications.",
+        "services": []
+    },
+    "JARVIS": {
+        "aliases": [
+            "jarvis",
+            "jarvis project",
+            "ai assistant",
+            "voice assistant",
+            "dynamic island project"
+        ],
+        "path": "C:/Users/MSI/Desktop/jarvis",
+        "description": "Personal AI desktop assistant with voice recognition, system automation, Dynamic Island and dashboard.",
+        "services": []
+    },
+    "MCP": {
+        "aliases": [
+            "mcp",
+            "mcp project",
+            "model context protocol"
+        ],
+        "path": "C:/Users/MSI/Desktop/MCP-project",
+        "description": "Model Context Protocol development and experimentation.",
+        "services": []
+    },
+    "Machine Learning": {
+        "aliases": [
+            "ml",
+            "ml project",
+            "machine learning",
+            "machine learning project"
+        ],
+        "path": "C:/Users/MSI/Desktop/ML-Project",
+        "description": "Machine learning development and model experimentation.",
+        "services": []
+    }
+}
