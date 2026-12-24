@@ -371,3 +371,158 @@ DEVELOPER_APPROVAL_TOOLS.update({
     "analyze_development_errors"
 
 })
+
+# ==========================================================
+# SEMANTIC CODEBASE RAG TOOLS
+# ==========================================================
+
+from core.developer.rag_tools import (
+    index_development_project,
+    get_project_index_status,
+    list_indexed_projects,
+    semantic_code_search,
+    explain_project_implementation
+)
+
+
+RAG_TOOLS = [
+
+    make_tool(
+        "index_development_project",
+        (
+            "Build or incrementally update the local "
+            "semantic source-code index of a development "
+            "project. Requires user approval."
+        ),
+        {
+            "project": {
+                "type": "string",
+                "description": (
+                    "Name of the development project"
+                )
+            }
+        },
+        ["project"]
+    ),
+
+    make_tool(
+        "get_project_index_status",
+        (
+            "Inspect the semantic index statistics "
+            "of a development project."
+        ),
+        {
+            "project": {
+                "type": "string",
+                "description": "Development project name"
+            }
+        },
+        ["project"]
+    ),
+
+    make_tool(
+        "list_indexed_projects",
+        (
+            "List projects with persistent "
+            "semantic codebase indexes."
+        )
+    ),
+
+    make_tool(
+        "semantic_code_search",
+        (
+            "Search indexed project source code "
+            "using semantic meaning, keyword "
+            "relevance and symbol matching."
+        ),
+        {
+            "project": {
+                "type": "string",
+                "description": "Development project name"
+            },
+            "query": {
+                "type": "string",
+                "description": "Natural language search query"
+            },
+            "top_k": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+            },
+            "language": {
+                "type": "string",
+                "description": "Optional programming language"
+            },
+            "file_path": {
+                "type": "string",
+                "description": "Optional relative source path"
+            },
+            "symbol": {
+                "type": "string",
+                "description": "Optional exact symbol name"
+            }
+        },
+        ["project", "query"]
+    ),
+
+    make_tool(
+        "explain_project_implementation",
+        (
+            "Retrieve source-code evidence to explain "
+            "how a feature, algorithm, architecture "
+            "or component is implemented in a project."
+        ),
+        {
+            "project": {
+                "type": "string",
+                "description": "Development project name"
+            },
+            "question": {
+                "type": "string",
+                "description": (
+                    "Question about the project implementation"
+                )
+            }
+        },
+        ["project", "question"]
+    )
+]
+
+
+DEVELOPER_TOOLS.extend(
+    RAG_TOOLS
+)
+
+
+DEVELOPER_HANDLERS.update({
+
+    "index_development_project":
+        index_development_project,
+
+    "get_project_index_status":
+        get_project_index_status,
+
+    "list_indexed_projects":
+        list_indexed_projects,
+
+    "semantic_code_search":
+        semantic_code_search,
+
+    "explain_project_implementation":
+        explain_project_implementation
+})
+
+
+DEVELOPER_APPROVAL_TOOLS.update({
+
+    "index_development_project",
+
+    "get_project_index_status",
+
+    "list_indexed_projects",
+
+    "semantic_code_search",
+
+    "explain_project_implementation"
+})
+

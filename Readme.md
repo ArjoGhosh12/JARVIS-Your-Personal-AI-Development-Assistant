@@ -1,5 +1,5 @@
 
-# 🤖 J.A.R.V.I.S. — Personal AI Development Assistant
+# 🤖 JARVIS — Personal AI Development Assistant
 
 > Just A Rather Very Intelligent System
 
@@ -10,6 +10,8 @@ An intelligent, voice-controlled desktop assistant inspired by Iron Man's J.A.R.
 ![Groq](https://img.shields.io/badge/Groq-LLM-orange)
 ![PySide6](https://img.shields.io/badge/PySide6-GUI-green)
 ![Windows](https://img.shields.io/badge/Windows-11-blue?logo=windows)
+![SQLite](https://img.shields.io/badge/SQLite-Persistent_Memory-003B57?logo=sqlite)
+![ChromaDB](https://img.shields.io/badge/ChromaDB-Codebase_RAG-purple)
 ![Status](https://img.shields.io/badge/Status-Active_Development-yellow)
 
 ---
@@ -143,6 +145,30 @@ JARVIS includes a dedicated development intelligence engine designed to assist s
 - Analyze development logs.
 - Identify potential causes of software errors.
 
+### 🔎 Semantic Codebase RAG
+
+- Local source-code indexing with AST-aware and token-aware chunking.
+- Sentence Transformers (`all-MiniLM-L6-v2`) embeddings on CPU.
+- Persistent ChromaDB vector collections and incremental indexing.
+- Semantic retrieval with keyword and symbol reranking.
+- Source-grounded implementation explanations with file and line references.
+- Approval before private source code is sent to Groq.
+
+### 🧠 Persistent Long-Term Memory
+
+- SQLite-backed storage across application restarts.
+- Semantic, episodic, preference, procedural and project memory categories.
+- Explicit natural-language storage and recall without requiring Groq.
+- Structured preferences, importance scores and access tracking.
+- Semantic retrieval using local embeddings.
+- Duplicate and contradiction analysis, expiration and maintenance previews.
+- Optional background maintenance scheduler.
+- Optional contextual memory injection, disabled by default.
+- Approval-gated memory updates and deletion.
+- Conversation/session storage infrastructure; automatic recording and historical-session recall are not yet fully integrated.
+
+Memory integration is undergoing end-to-end testing. The memory dashboard and privacy-management UI are planned.
+
 ### 🌦️ Real-Time Information
 
 - Current weather conditions.
@@ -183,45 +209,36 @@ JARVIS includes a dedicated development intelligence engine designed to assist s
 
 ```mermaid
 flowchart TD
-    A[User Voice] --> B[OpenWakeWord]
-    B --> C[Audio Recorder]
+    A[User voice] --> B[OpenWakeWord]
+    B --> C[Audio recorder]
     C --> D[Faster Whisper]
-    D --> E[Text Normalization]
-    E --> F[FastAPI Backend]
-
-    F --> G{Command Routing}
-
-    G --> H[Local Command Handler]
-    G --> I[Groq LLM]
-
-    I --> J[Tool Router]
-
-    J --> K[Desktop Automation]
-    J --> L[Developer Intelligence]
-    J --> M[Live Information]
-    J --> N[Internet Research]
-
-    K --> O{Approval Required?}
-    L --> O
-
-    O -->|Yes| P[User Confirmation]
-    O -->|No| Q[Tool Execution]
-    P -->|Approved| Q
-    P -->|Rejected| R[Cancellation]
-
-    Q --> S[Response Generation]
-    R --> S
-    H --> S
-    M --> S
+    D --> E[Text normalization]
+    E --> F[FastAPI backend]
+    F --> G{Command routing}
+    G --> H[Local commands]
+    G --> I[Groq reasoning and tool router]
+    H --> M[SQLite memory and local retrieval]
+    H --> L[Live information and research]
+    I --> J{Approval required?}
+    J -->|Yes| K[User confirmation]
+    J -->|No| Q[Tool execution]
+    K -->|Approved| Q
+    K -->|Rejected| S[Response]
+    Q --> N[Desktop and developer tools]
+    Q --> R[Codebase RAG]
+    Q --> M
+    R --> V[ChromaDB and MiniLM]
+    V --> S
     N --> S
+    M --> S
+    L --> S
     I --> S
-
-    S --> T[Speech Formatter]
+    M -. Optional external context .-> I
+    S --> T[Speech formatter]
     T --> U[Edge TTS]
-
-    F --> V[HUD State Manager]
-    V --> W[Dynamic Island]
-    V --> X[Interactive Dashboard]
+    F --> W[HUD state manager]
+    W --> X[Dynamic Island]
+    W --> Y[Interactive dashboard]
 ```
 
 ---
@@ -248,6 +265,10 @@ flowchart TD
 | Internet Search | DDGS |
 | Weather Information | Open-Meteo |
 | Code Analysis | Python AST |
+| Embeddings | Sentence Transformers / all-MiniLM-L6-v2 |
+| Codebase Vector Store | ChromaDB |
+| Persistent Memory | SQLite |
+| Semantic Retrieval | Local embeddings and hybrid ranking |
 | Version Control | Git |
 | Configuration | JSON, Environment Variables |
 | Operating System | Windows 11 |
@@ -279,7 +300,9 @@ JARVIS/
 ├── config/
 │   ├── projects.json
 │   ├── developer_settings.json
-│   └── project_services.json
+│   ├── project_services.json
+│   ├── rag_settings.json
+│   └── memory_settings.json
 │
 ├── core/
 │   ├── assistant.py
@@ -292,6 +315,20 @@ JARVIS/
 │   ├── internet_search.py
 │   ├── research_commands.py
 │   │
+│   ├── rag_reasoning.py
+│   ├── memory/
+│   │   ├── database.py
+│   │   ├── memory_manager.py
+│   │   ├── memory_classifier.py
+│   │   ├── preference_manager.py
+│   │   ├── semantic_memory.py
+│   │   ├── memory_retriever.py
+│   │   ├── memory_consolidator.py
+│   │   ├── memory_maintenance.py
+│   │   ├── memory_scheduler.py
+│   │   ├── memory_tools.py
+│   │   ├── memory_commands.py
+│   │   └── memory_context_builder.py
 │   └── developer/
 │       ├── discovery.py
 │       ├── framework_detector.py
@@ -303,7 +340,14 @@ JARVIS/
 │       ├── developer_tools.py
 │       ├── codebase_analyzer.py
 │       ├── symbol_analyzer.py
-│       └── log_analyzer.py
+│       ├── log_analyzer.py
+│       ├── embedding_engine.py
+│       ├── code_chunker.py
+│       ├── token_chunker.py
+│       ├── vector_store.py
+│       ├── codebase_indexer.py
+│       ├── semantic_search.py
+│       └── rag_tools.py
 │
 ├── voice/
 │   ├── wake_word.py
@@ -323,6 +367,9 @@ JARVIS/
 │
 ├── assets/
 ├── logs/
+├── storage/                 # Local SQLite data (ignored by Git)
+├── vector_db/               # Local vector indexes (ignored by Git)
+├── test_memory_integration.py
 └── README.md
 ```
 
@@ -390,6 +437,36 @@ Update the following configuration files according to your local development env
 - `config/project_services.json`
 
 Verify all project paths, service commands and working directories before enabling development services.
+
+### Step 7 — Configure Memory and RAG
+
+Review `config/rag_settings.json` and `config/memory_settings.json`.
+
+Keep the following memory integration defaults unless you explicitly want external personalization or scheduled maintenance:
+
+```json
+{
+  "integration": {
+    "enabled": true,
+    "local_memory_commands": true,
+    "automatic_context_injection": false,
+    "allow_external_memory_context": false,
+    "max_context_characters": 2500,
+    "max_recalled_memories": 5,
+    "enable_scheduler": false
+  }
+}
+```
+
+Merge these properties into the existing configuration rather than replacing the entire file.
+
+Initialize the database:
+
+```powershell
+python -c "from core.memory.database import memory_db; memory_db.initialize()"
+```
+
+Embedding models may download on first use. Index only projects you intend to make available for retrieval.
 
 ---
 
@@ -482,6 +559,29 @@ Activate the assistant by saying:
 - Research recent developments in artificial intelligence.
 - Find the latest information about ISRO.
 
+### Semantic Codebase RAG
+
+- Index my FloodWatch project.
+- Show my indexed projects.
+- Check the index status of FloodWatch.
+- Perform a semantic code search for collision detection in VisionDrive.
+- Explain how flood prediction is implemented in FloodWatch.
+
+Index a project before requesting semantic explanations. Use exact discovered project names if aliases are not resolved.
+
+### Persistent Memory
+
+- Remember that I prefer VS Code for Python development.
+- Which IDE do I normally use?
+- Remember that FloodWatch is my primary project.
+- What is my primary project?
+- Recall FloodWatch.
+- Show my preferences.
+- Memory statistics.
+- Check your memory health.
+- Check memory scheduler.
+- Forget my stored FloodWatch memory (requires approval and a verified memory ID).
+
 ### Assistant Controls
 
 - Go to sleep.
@@ -503,6 +603,7 @@ Activate the assistant by saying:
 | GET | `/hud/state` | Retrieve current HUD state |
 | POST | `/hud/update` | Update assistant state |
 | GET | `/developer/status` | Development service status |
+| GET | `/memory/status` | Memory statistics, scheduler and external-context status |
 | WebSocket | `/ws` | Real-time HUD communication |
 
 ### Example API Request
@@ -579,6 +680,31 @@ Get-Content .\logs\island.log -Encoding UTF8 -Tail 50 -Wait
 
 ---
 
+## 🧪 Memory and RAG Validation
+
+Run from the project root in the `jarvis` Conda environment:
+
+```powershell
+python -m py_compile jarvis.py core/tool_router.py
+python -m compileall -q core/memory core/developer
+python -u test_memory_integration.py
+```
+
+Expected integration-test result: `ALL 11 MEMORY INTEGRATION TESTS PASSED`.
+
+With the backend running:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:8765/health
+Invoke-RestMethod http://127.0.0.1:8765/memory/status | ConvertTo-Json -Depth 10
+```
+
+The expected tool count is 60 (49 existing tools plus 11 memory tools), assuming all supporting modules are installed.
+
+Verify explicit storage and recall, restart JARVIS and repeat recall, then verify that rejecting a deletion request leaves the memory intact. Test RAG indexing and source-grounded retrieval separately. Syntax and mocked tests do not establish voice or live API functionality.
+
+---
+
 ## 📈 Development Roadmap
 
 ### Version 1 — Core Voice Assistant
@@ -616,20 +742,21 @@ Get-Content .\logs\island.log -Encoding UTF8 -Tail 50 -Wait
 - Python AST analysis
 - Development log analysis
 - Internet search reliability improvements
-- Tavily Search API integration
+- Tavily Search API integration (planned)
 - Semantic codebase search
 - Codebase RAG
 - Vector-based project knowledge
 
 ### Version 5 — Persistent Memory and Productivity
 
-- SQLite-based long-term memory
-- Conversation persistence
-- User preference learning
-- Task management
-- Reminders and scheduling
-- Calendar integration
-- Proactive notifications
+- SQLite-based long-term memory (integration testing)
+- Explicit storage, semantic recall and structured preferences (integration testing)
+- Memory consolidation and optional maintenance scheduler (integration testing)
+- Optional contextual memory injection (disabled by default)
+- Full conversation persistence and historical recall (pending integration)
+- Memory dashboard and privacy controls (planned)
+- Task management, reminders and scheduling (planned)
+- Calendar integration and proactive notifications (planned)
 
 ### Version 6 — Autonomous Development Agent
 
@@ -664,7 +791,12 @@ Get-Content .\logs\island.log -Encoding UTF8 -Tail 50 -Wait
 - Some developer tools require explicit approval.
 - Codebase analysis uses bounded source-file scanning.
 - Tool routing and codebase integration are undergoing regression testing.
-- Long-term memory and autonomous code editing are not yet implemented.
+- Persistent memory is implemented at module level and undergoing integration testing.
+- Automatic conversation recording and historical-session recall are not fully integrated.
+- Semantic indexes may become stale after source-code changes.
+- Local embeddings and speech models can increase RAM usage.
+- Autonomous code editing, productivity scheduling and multi-agent orchestration remain planned.
+- The assistant is not fully offline: Groq, Edge TTS and live information services require connectivity.
 
 ---
 
@@ -673,9 +805,14 @@ Get-Content .\logs\island.log -Encoding UTF8 -Tail 50 -Wait
 JARVIS is designed primarily for personal desktop use.
 
 - API credentials must be stored securely in `.env`.
-- Sensitive files should never be committed to GitHub.
+- Sensitive files should never be committed to GitHub. Exclude `.env`, `storage/`, `vector_db/`, `logs/` and local environments from version control.
 - Local operations are subject to approval requirements.
-- Approved source code, conversation data and tool results may be transmitted to Groq for processing.
+- Ordinary conversation context and approved source-code/tool results may be transmitted to Groq.
+- Explicit local memory commands and approved memory results are designed to remain outside Groq conversation history.
+- Automatic memory context transmission requires both external-context settings to be enabled.
+- SQLite databases and vector indexes are local but are not encrypted by default.
+- Memory deletion does not guarantee removal from backups, logs or other copies.
+- Approval endpoints are not authenticated; localhost binding alone is not a complete security boundary.
 - Internet queries are transmitted to external search providers.
 - Credential filtering is best-effort and does not guarantee complete secret detection.
 - The local backend should not be exposed publicly without authentication and additional security controls.
@@ -708,6 +845,9 @@ Software Developer | AI/ML Enthusiast | Full-Stack Developer
 - Microsoft Edge TTS
 - Open-Meteo
 - PySide6
+- Sentence Transformers
+- ChromaDB
+- SQLite
 - The open-source developer community
 
 Inspired by the fictional J.A.R.V.I.S. assistant from the Iron Man franchise. This is an independent personal software project.
@@ -715,7 +855,7 @@ Inspired by the fictional J.A.R.V.I.S. assistant from the Iron Man franchise. Th
 ---
 
 <p align="center">
-    <b>J.A.R.V.I.S.</b><br>
+    <b>JARVIS</b><br>
     Engineering Intelligence Beyond Conventional Assistants.<br><br>
     <i>"All systems operational, sir."</i>
 </p>

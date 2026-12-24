@@ -83,6 +83,13 @@ TOOL_GROUPS = {
     }
 }
 
+TOOL_GROUPS["rag"] = {
+    "index_development_project",
+    "get_project_index_status",
+    "list_indexed_projects",
+    "semantic_code_search",
+    "explain_project_implementation"
+}
 
 # ==========================================================
 # ROUTING KEYWORDS
@@ -242,10 +249,59 @@ KEYWORDS = {
     ]
 }
 
+KEYWORDS["rag"] = [
+    "index project",
+    "index my project",
+    "index my",
+    "index the project",
+    "reindex",
+    "reindex project",
+    "update index",
+    "update project index",
+    "semantic search",
+    "semantic code search",
+    "semantic retrieval",
+    "indexed projects",
+    "index status",
+    "index statistics",
+    "knowledge base",
+    "vector database",
+    "codebase rag",
+    "project rag",
+    "explain how",
+    "how does",
+    "how is",
+    "how are",
+    "how was",
+    "how it works",
+    "how it is implemented",
+    "implementation details",
+    "explain implementation",
+    "explain the architecture"
+]
+
 
 # ==========================================================
 # KEYWORD MATCHING
 # ==========================================================
+
+TOOL_GROUPS["memory"] = {
+    "remember_information", "recall_information", "forget_information",
+    "update_stored_memory", "save_user_preference", "list_user_preferences",
+    "get_memory_statistics", "analyze_memory_duplicates",
+    "preview_memory_maintenance", "execute_memory_maintenance",
+    "get_memory_scheduler_status"
+}
+
+KEYWORDS["memory"] = [
+    "remember that", "remember this", "remember information", "recall",
+    "stored memory", "stored memories", "what do you remember",
+    "forget", "delete memory", "update memory", "memory statistics",
+    "memory health", "memory maintenance", "memory scheduler",
+    "optimize your memory", "my preferences", "save preference",
+    "preferred editor", "preferred browser", "memory duplicates"
+]
+
 
 def contains_keyword(text, keyword):
 
@@ -283,6 +339,63 @@ def filter_tools(all_tools, selected_names):
 # ==========================================================
 # MAIN TOOL ROUTER
 # ==========================================================
+
+def is_rag_query(text):
+
+    text = " ".join(
+        text.casefold().split()
+    )
+
+    explicit_rag_phrases = [
+
+        "index project",
+        "index my",
+        "index the project",
+        "reindex",
+        "update project index",
+        "semantic search",
+        "semantic code search",
+        "indexed projects",
+        "index status",
+        "index statistics",
+        "knowledge base",
+        "codebase rag",
+        "project rag"
+    ]
+
+    if any(
+        contains_keyword(text, phrase)
+        for phrase in explicit_rag_phrases
+    ):
+
+        return True
+
+    project_context = matches_group(
+        text,
+        "projects"
+    )
+
+    implementation_context = any(
+        contains_keyword(text, phrase)
+        for phrase in [
+
+            "explain",
+            "how does",
+            "how is",
+            "how are",
+            "how was",
+            "implementation",
+            "architecture",
+            "algorithm",
+            "how it works"
+        ]
+    )
+
+    return (
+        project_context
+        and implementation_context
+    )
+
 
 def select_tools(command, all_tools):
 
@@ -335,7 +448,11 @@ def select_tools(command, all_tools):
     )
 
     # Explicit browser commands
-    if explicit_browser_request:
+    if matches_group(text, "memory"):
+
+        selected_groups.add("memory")
+
+    elif explicit_browser_request:
 
         selected_groups.add("desktop")
 
@@ -350,6 +467,17 @@ def select_tools(command, all_tools):
 
         selected_groups.add("live_information")
 
+    # Internet research
+    elif research_request:
+
+        selected_groups.add("internet")
+
+    # RAG project analysis
+    elif is_rag_query(text) and not explicit_research_request:
+
+        selected_groups.add("rag")
+        selected_groups.add("projects")
+
     # Private project analysis
     elif (
         codebase_request
@@ -359,11 +487,6 @@ def select_tools(command, all_tools):
 
         selected_groups.add("codebase")
         selected_groups.add("projects")
-
-    # Internet research
-    elif research_request:
-
-        selected_groups.add("internet")
 
     # General routing
     else:

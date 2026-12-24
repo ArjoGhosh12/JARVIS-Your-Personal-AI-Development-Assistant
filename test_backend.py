@@ -13,6 +13,7 @@ print(f"Registered tools: {len(TOOLS)}")
 print(f"Registered handlers: {len(FUNCS)}")
 
 names = []
+failures = []
 
 for tool in TOOLS:
 
@@ -24,12 +25,14 @@ for tool in TOOLS:
 
         json.dumps(tool)
 
-        assert callable(FUNCS.get(name))
+        if not callable(FUNCS.get(name)):
+            raise ValueError("Missing or non-callable handler")
 
         print(f"[PASS] {name}")
 
     except Exception as error:
 
+        failures.append(name)
         print(f"[FAIL] {name}: {error}")
 
 
@@ -67,4 +70,8 @@ for command in commands:
 
     except Exception as error:
 
+        failures.append(command)
         print(f"[FAILED] {error}")
+
+if failures or duplicates:
+    raise AssertionError(f"Validation failures: {failures}, duplicates: {duplicates}")

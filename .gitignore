@@ -8,3 +8,17 @@ logs/
 *.mp3
 *.wav
 .vscode/
+vector_db/
+*.chroma
+.cache/
+huggingface/
+# JARVIS persistent memory
+storage/
+*.db-wal
+*.db-shm
+
+# Local semantic indexes
+vector_db/
+
+# Environment secrets
+.env

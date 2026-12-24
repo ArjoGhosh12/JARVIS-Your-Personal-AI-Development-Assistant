@@ -1,0 +1,74 @@
+
+{
+    "enabled": true,
+    "database_path": "storage/jarvis_memory.db",
+    "automatic_memory": false,
+    "store_conversations": false,
+    "require_approval_for_sensitive_memory": true,
+    "max_memory_characters": 4000,
+    "max_conversation_characters": 12000,
+    "max_retrieved_memories": 5,
+    "max_memory_context_characters": 4000,
+    "session_timeout_minutes": 60,
+    "resume_previous_session": true,
+    "max_session_messages": 200,
+    "max_context_messages": 12,
+    "max_conversation_context_characters": 6000,
+    "max_conversation_search_results": 20,
+    "store_tool_messages": false,
+    "store_system_messages": false,
+    "default_importance": 0.5,
+    "minimum_retrieval_similarity": 0.30,
+    "conversation_retention_days": 90,
+    "semantic_retrieval": {
+        "enabled": true,
+        "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+        "device": "cpu",
+        "top_k": 5,
+        "batch_size": 16,
+        "max_candidate_memories": 5000,
+        "minimum_similarity": 0.30,
+        "semantic_weight": 0.65,
+        "importance_weight": 0.20,
+        "recency_weight": 0.10,
+        "access_weight": 0.05,
+        "recency_half_life_days": 30,
+        "max_query_characters": 1000
+    },
+    "consolidation": {
+        "enabled": true,
+        "duplicate_similarity_threshold": 0.90,
+        "contradiction_similarity_threshold": 0.65,
+        "max_candidate_memories": 1000,
+        "max_report_pairs": 100,
+        "automatic_merge": false,
+        "require_merge_approval": true
+    },
+    "maintenance": {
+        "enabled": true,
+        "interval_minutes": 60,
+        "run_on_startup": false,
+        "cleanup_expired_memories": true,
+        "cleanup_old_conversations": true,
+        "cleanup_orphan_embeddings": true,
+        "synchronize_embeddings": true,
+        "detect_duplicates": true,
+        "database_integrity_check": true
+    },
+    "integration": {
+        "enabled": true,
+        "local_memory_commands": true,
+        "automatic_context_injection": false,
+        "allow_external_memory_context": false,
+        "max_context_characters": 2500,
+        "max_recalled_memories": 5,
+        "enable_scheduler": false
+    },
+    "allowed_memory_types": [
+        "semantic",
+        "episodic",
+        "preference",
+        "procedural",
+        "project"
+    ]
+}

@@ -211,7 +211,11 @@ class Jarvis:
             print("\nAPPROVAL REQUIRED")
             print(confirmation["what"])
 
-            approved = request_approval(timeout=30)
+            try:
+                approved = request_approval(timeout=30)
+            except Exception as error:
+                hud.log(f"Approval input failed: {error}")
+                approved = False
 
             if approved:
 
@@ -232,11 +236,16 @@ class Jarvis:
 
             else:
 
-                hud.log("Operation cancelled")
-
-                self.speak(
-                    "Operation cancelled, sir."
-                )
+                try:
+                    result = self.assistant.reject(confirmation["id"])
+                except Exception as error:
+                    hud.log(f"Cancellation failed: {error}")
+                    self.speak(
+                        "I couldn't confirm cancellation. The request may "
+                        "remain pending until it expires."
+                    )
+                else:
+                    self.speak(result["reply"])
 
     def conversation(self):
 

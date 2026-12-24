@@ -1,4 +1,6 @@
 
+
+from contextlib import ExitStack
 import keyboard
 import threading
 
@@ -9,39 +11,30 @@ def request_approval(timeout=30):
 
     result = {"approved": False}
 
+    lock = threading.Lock()
+
+    def decide(approved):
+        with lock:
+            if not event.is_set():
+                result["approved"] = approved
+                event.set()
+
     def approve():
-
-        result["approved"] = True
-
-        event.set()
+        decide(True)
 
     def reject():
 
-        result["approved"] = False
+        decide(False)
 
-        event.set()
+    with ExitStack() as cleanup:
+        for keys, callback in (("ctrl+shift+y", approve), ("ctrl+shift+n", reject)):
+            hotkey = keyboard.add_hotkey(keys, callback)
+            cleanup.callback(keyboard.remove_hotkey, hotkey)
 
-    approve_hotkey = keyboard.add_hotkey(
-        "ctrl+shift+y",
-        approve
-    )
-
-    reject_hotkey = keyboard.add_hotkey(
-        "ctrl+shift+n",
-        reject
-    )
-
-    print("\nAuthorization required.")
-    print("CTRL + SHIFT + Y : Approve")
-    print("CTRL + SHIFT + N : Reject")
-
-    try:
+        print("\nAuthorization required.")
+        print("CTRL + SHIFT + Y : Approve")
+        print("CTRL + SHIFT + N : Reject")
 
         completed = event.wait(timeout)
 
         return completed and result["approved"]
-
-    finally:
-
-        keyboard.remove_hotkey(approve_hotkey)
-        keyboard.remove_hotkey(reject_hotkey)

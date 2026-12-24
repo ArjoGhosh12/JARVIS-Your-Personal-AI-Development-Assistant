@@ -74,7 +74,7 @@ class JarvisAssistant:
     def reject(self, confirmation_id):
 
         response = self.session.post(
-            "http://127.0.0.1:8765/reject",
+            f"{self.base_url}/reject",
             json={
                 "id": confirmation_id
             },

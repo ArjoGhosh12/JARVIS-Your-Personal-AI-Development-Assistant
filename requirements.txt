@@ -23,3 +23,5 @@ requests
 tzdata
 ddgs
 tavily-python
+sentence-transformers
+chromadb
