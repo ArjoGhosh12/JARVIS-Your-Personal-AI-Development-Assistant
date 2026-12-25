@@ -1,0 +1,99 @@
+{
+    "enabled": true,
+    "database_path": "storage/jarvis_productivity.db",
+    "timezone": "Asia/Kolkata",
+
+    "reminders": {
+        "enabled": true,
+        "maximum_pending_reminders": 500,
+        "maximum_title_characters": 200,
+        "maximum_description_characters": 2000,
+        "default_priority": "normal"
+    },
+
+    "scheduler": {
+        "enabled": true,
+        "poll_interval_seconds": 5,
+        "recover_missed_reminders": true,
+        "maximum_delivery_attempts": 3,
+        "retry_delay_seconds": 15,
+        "batch_size": 20,
+        "processing_timeout_seconds": 120,
+        "shutdown_timeout_seconds": 10
+    },
+
+    "notifications": {
+        "dynamic_island": true,
+        "voice": true,
+        "windows_notification": false
+    },
+
+    "notification_queue": {
+        "enabled": true,
+        "maximum_pending_notifications": 1000,
+        "maximum_message_characters": 2500
+    },
+
+    "notification_delivery": {
+        "enabled": true,
+        "poll_interval_seconds": 2,
+        "claim_timeout_seconds": 120,
+        "maximum_delivery_attempts": 3,
+        "retry_delay_seconds": 15,
+        "voice_enabled": true,
+        "dynamic_island_enabled": true,
+        "notification_sound_enabled": true,
+        "interrupt_conversation": false,
+        "default_snooze_minutes": 10,
+        "recover_unacknowledged": true
+    },
+
+    "tasks": {
+        "enabled": true,
+        "maximum_pending_tasks": 1000,
+        "maximum_title_characters": 200,
+        "maximum_description_characters": 4000,
+        "maximum_project_characters": 150,
+        "default_priority": "normal",
+        "default_deadline_reminder_minutes": 30,
+        "automatic_deadline_reminders": false
+    },
+
+    "datetime_parser": {
+        "language": "en",
+        "date_order": "DMY",
+        "prefer_future": true,
+        "maximum_future_days": 365,
+        "default_morning_time": "08:00",
+        "default_afternoon_time": "14:00",
+        "default_evening_time": "18:00",
+        "default_night_time": "21:00"
+    },
+
+    "recurrence": {
+        "enabled": true,
+        "maximum_interval": 365,
+        "supported_frequencies": [
+            "daily",
+            "weekly",
+            "monthly"
+        ]
+    },
+
+    "integration": {
+        "enabled": true,
+        "local_commands": true,
+        "start_scheduler_with_backend": true,
+        "maximum_spoken_results": 5
+    },
+
+    "daily_briefing": {
+        "enabled": false,
+        "time": "08:00",
+        "include_weather": true,
+        "include_news": true,
+        "include_tasks": true,
+        "include_reminders": true,
+        "include_system_status": true
+    }
+}

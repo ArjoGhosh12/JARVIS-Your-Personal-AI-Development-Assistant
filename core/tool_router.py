@@ -1,6 +1,10 @@
 
 import re
 
+from core.productivity.productivity_tools import (
+    PRODUCTIVITY_HANDLERS
+)
+
 
 # ==========================================================
 # TOOL GROUPS
@@ -302,6 +306,32 @@ KEYWORDS["memory"] = [
     "preferred editor", "preferred browser", "memory duplicates"
 ]
 
+TOOL_GROUPS["productivity"] = set(
+    PRODUCTIVITY_HANDLERS
+)
+
+KEYWORDS["productivity"] = [
+
+    "reminder",
+    "reminders",
+    "remind me",
+    "recurring reminder",
+    "deadline",
+    "deadlines",
+    "task",
+    "tasks",
+    "overdue tasks",
+    "pending tasks",
+    "complete task",
+    "cancel task",
+    "productivity report",
+    "productivity statistics",
+    "daily agenda",
+    "weekly agenda",
+    "reminder scheduler"
+
+]
+
 
 def contains_keyword(text, keyword):
 
@@ -447,8 +477,12 @@ def select_tools(command, all_tools):
         text, "live_information"
     )
 
+    if matches_group(text, "productivity"):
+
+        selected_groups.add("productivity")
+
     # Explicit browser commands
-    if matches_group(text, "memory"):
+    elif matches_group(text, "memory"):
 
         selected_groups.add("memory")
 

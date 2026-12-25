@@ -2,6 +2,7 @@
 import json
 
 from jarvis import TOOLS, FUNCS
+from core.developer.discovery import discover_project_summary
 from core.tool_router import select_tools
 
 
@@ -72,6 +73,8 @@ for command in commands:
 
         failures.append(command)
         print(f"[FAILED] {error}")
+
+json.dumps(discover_project_summary())
 
 if failures or duplicates:
     raise AssertionError(f"Validation failures: {failures}, duplicates: {duplicates}")

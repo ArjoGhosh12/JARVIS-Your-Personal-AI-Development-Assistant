@@ -79,7 +79,7 @@ class WakeWordDetector:
     # WAKE-WORD DETECTION
     # ======================================================
 
-    def wait_for_wake_word(self):
+    def wait_for_wake_word(self, interrupt=None):
 
         audio_queue = queue.Queue(maxsize=20)
 
@@ -116,10 +116,14 @@ class WakeWordDetector:
 
                 try:
 
-                    audio = audio_queue.get(timeout=5)
+                    if interrupt and interrupt():
+                        return False
+                    audio = audio_queue.get(timeout=0.25 if interrupt else 5)
 
                 except queue.Empty:
 
+                    if interrupt:
+                        continue
                     print("[WAKE] No microphone data received.")
                     continue
 

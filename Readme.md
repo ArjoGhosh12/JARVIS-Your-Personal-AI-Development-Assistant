@@ -167,7 +167,16 @@ JARVIS includes a dedicated development intelligence engine designed to assist s
 - Approval-gated memory updates and deletion.
 - Conversation/session storage infrastructure; automatic recording and historical-session recall are not yet fully integrated.
 
-Memory integration is undergoing end-to-end testing. The memory dashboard and privacy-management UI are planned.
+Memory integration is undergoing end-to-end testing. The local memory dashboard supports search, preference and session browsing, statistics and JSON export. Conversation history is optional during export.
+
+### 📅 Tasks and Reminders
+
+- Create tasks with priorities, projects and natural-language deadlines.
+- Review today's tasks, overdue work, upcoming deadlines and project statistics.
+- Schedule one-time reminders and daily, weekly or monthly reminders.
+- Recover missed reminders and retry failed deliveries.
+- Receive Dynamic Island notifications and spoken announcements during standby.
+- Snooze or acknowledge notifications.
 
 ### 🌦️ Real-Time Information
 
@@ -284,6 +293,7 @@ JARVIS/
 │
 ├── jarvis.py
 ├── main.py
+├── run_scheduler.py
 ├── launcher.py
 ├── dynamic_island.py
 ├── start_island.py
@@ -301,6 +311,7 @@ JARVIS/
 │   ├── projects.json
 │   ├── developer_settings.json
 │   ├── project_services.json
+│   ├── productivity_settings.json
 │   ├── rag_settings.json
 │   └── memory_settings.json
 │
@@ -316,7 +327,22 @@ JARVIS/
 │   ├── research_commands.py
 │   │
 │   ├── rag_reasoning.py
+│   ├── productivity/
+│   │   ├── database.py
+│   │   ├── datetime_parser.py
+│   │   ├── task_manager.py
+│   │   ├── task_analytics.py
+│   │   ├── reminder_manager.py
+│   │   ├── recurrence_manager.py
+│   │   ├── reminder_scheduler.py
+│   │   ├── notification_delivery.py
+│   │   ├── productivity_commands.py
+│   │   ├── productivity_tools.py
+│   │   └── productivity_api.py
 │   ├── memory/
+│   │   ├── memory_api.py
+│   │   ├── memory_auth.py
+│   │   ├── memory_export.py
 │   │   ├── database.py
 │   │   ├── memory_manager.py
 │   │   ├── memory_classifier.py
@@ -365,12 +391,14 @@ JARVIS/
 ├── hud/
 │   └── state.py
 │
+├── static/memory/           # Memory dashboard
 ├── assets/
 ├── logs/
 ├── storage/                 # Local SQLite data (ignored by Git)
 ├── vector_db/               # Local vector indexes (ignored by Git)
 ├── test_memory_integration.py
-└── README.md
+├── test_productivity_integration.py
+└── Readme.md
 ```
 
 ---
@@ -417,6 +445,14 @@ GROQ_MODEL=openai/gpt-oss-120b
 Obtain a Groq API key from:
 
 https://console.groq.com/keys
+
+Generate a local access key for the memory dashboard and protected APIs.
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Save the result as `JARVIS_MEMORY_KEY` in `.env` before starting JARVIS. The key must contain at least 32 characters.
 
 Never commit the `.env` file to GitHub.
 
@@ -470,6 +506,17 @@ Embedding models may download on first use. Index only projects you intend to ma
 
 ---
 
+### Step 8 — Configure Tasks and Reminders
+
+Review `config/productivity_settings.json` before scheduling reminders.
+
+- The default time zone is `Asia/Kolkata` and the date order is day/month/year.
+- Tasks and reminders are stored in `storage/jarvis_productivity.db`.
+- The backend starts the reminder scheduler automatically and checks for due reminders every five seconds.
+- Automatic task deadline reminders are disabled by default. Enable `tasks.automatic_deadline_reminders` for a 30-minute advance reminder.
+
+---
+
 ## 🚀 Running JARVIS
 
 ### Dynamic Island Mode
@@ -504,6 +551,10 @@ python -u main.py
 ```text
 http://127.0.0.1:8765
 ```
+
+### Memory Dashboard
+
+Open [Memory Dashboard](http://127.0.0.1:8765/memory) on the same computer and enter your `JARVIS_MEMORY_KEY`.
 
 ### Interactive API Documentation
 
@@ -582,6 +633,15 @@ Index a project before requesting semantic explanations. Use exact discovered pr
 - Check memory scheduler.
 - Forget my stored FloodWatch memory (requires approval and a verified memory ID).
 
+### Tasks and Reminders
+
+- Add a high priority task to review the API by tomorrow at 5 PM
+- Show my tasks for today
+- Show my overdue tasks
+- Remind me to check the build in 20 minutes
+- Remind me every Monday at 9 AM to review the sprint
+- Show my reminders
+
 ### Assistant Controls
 
 - Go to sleep.
@@ -603,8 +663,28 @@ Index a project before requesting semantic explanations. Use exact discovered pr
 | GET | `/hud/state` | Retrieve current HUD state |
 | POST | `/hud/update` | Update assistant state |
 | GET | `/developer/status` | Development service status |
+| GET | `/memory` | Local memory dashboard |
 | GET | `/memory/status` | Memory statistics, scheduler and external-context status |
 | WebSocket | `/ws` | Real-time HUD communication |
+
+### Protected Local APIs
+
+Requests to `/memory/status`, `/api/memory/*` and `/api/productivity/*` require a loopback connection and the `X-Memory-Key` header.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/memory/memories`, `/api/memory/search` | Browse and search memories |
+| GET | `/api/memory/preferences`, `/api/memory/sessions` | Review preferences and stored sessions |
+| GET | `/api/memory/sessions/{session_id}` | Inspect a session |
+| GET | `/api/memory/settings`, `/api/memory/statistics` | Inspect configuration and usage |
+| GET | `/api/memory/export` | Export memory as JSON |
+| GET | `/api/productivity/status` | Check the reminder scheduler |
+| GET | `/api/productivity/reminders`, `/api/productivity/reminders/recurring` | Review reminders |
+| GET | `/api/productivity/tasks` | List tasks or append `/today`, `/overdue` or `/upcoming` |
+| GET | `/api/productivity/analytics` | View statistics or append `/projects` or `/report` |
+| GET | `/api/productivity/notifications`, `/api/productivity/notifications/active` | Review notifications |
+| POST | `/api/productivity/notifications/{notification_id}/snooze` | Defer a notification |
+| POST | `/api/productivity/notifications/{notification_id}/acknowledge` | Acknowledge a notification |
 
 ### Example API Request
 
@@ -654,9 +734,10 @@ python -m py_compile core/tool_router.py
 python -m compileall core/developer
 ```
 
-If the optional integration test scripts have been added:
+Check tool registration and routing, then run the live command suite with the backend running.
 
 ```powershell
+python -u test_backend.py
 python -u test_router.py
 python -u test_jarvis.py
 ```
@@ -670,6 +751,12 @@ python test_jarvis.py Weather
 python test_jarvis.py Git
 python test_jarvis.py Codebase
 python test_jarvis.py Projects
+```
+
+Run the memory access and productivity checks from the project root.
+
+```powershell
+python -m unittest test_memory_api test_datetime_parser test_task_manager test_productivity test_reminder_scheduler test_notification_delivery test_productivity_integration
 ```
 
 Monitor application logs:
@@ -696,10 +783,14 @@ With the backend running:
 
 ```powershell
 Invoke-RestMethod http://127.0.0.1:8765/health
-Invoke-RestMethod http://127.0.0.1:8765/memory/status | ConvertTo-Json -Depth 10
+$key = Read-Host "JARVIS_MEMORY_KEY" -AsSecureString
+$headers = @{ "X-Memory-Key" = [System.Net.NetworkCredential]::new("", $key).Password }
+Invoke-RestMethod http://127.0.0.1:8765/memory/status -Headers $headers | ConvertTo-Json -Depth 10
+Invoke-RestMethod http://127.0.0.1:8765/api/productivity/status -Headers $headers
+Remove-Variable headers, key
 ```
 
-The expected tool count is 60 (49 existing tools plus 11 memory tools), assuming all supporting modules are installed.
+Check the registered tool count through `/health` and verify scheduler status before testing a timed reminder.
 
 Verify explicit storage and recall, restart JARVIS and repeat recall, then verify that rejecting a deletion request leaves the memory intact. Test RAG indexing and source-grounded retrieval separately. Syntax and mocked tests do not establish voice or live API functionality.
 
@@ -754,9 +845,10 @@ Verify explicit storage and recall, restart JARVIS and repeat recall, then verif
 - Memory consolidation and optional maintenance scheduler (integration testing)
 - Optional contextual memory injection (disabled by default)
 - Full conversation persistence and historical recall (pending integration)
-- Memory dashboard and privacy controls (planned)
-- Task management, reminders and scheduling (planned)
-- Calendar integration and proactive notifications (planned)
+- Local memory dashboard, access key protection and JSON export
+- Task management, analytics, recurring reminders and background scheduling
+- Dynamic Island and voice notifications with snooze and acknowledgement
+- Calendar integration and daily briefings (planned)
 
 ### Version 6 — Autonomous Development Agent
 
@@ -791,11 +883,11 @@ Verify explicit storage and recall, restart JARVIS and repeat recall, then verif
 - Some developer tools require explicit approval.
 - Codebase analysis uses bounded source-file scanning.
 - Tool routing and codebase integration are undergoing regression testing.
-- Persistent memory is implemented at module level and undergoing integration testing.
+- Keep the scheduler running for on-time reminders. Missed reminders can be recovered on restart.
 - Automatic conversation recording and historical-session recall are not fully integrated.
 - Semantic indexes may become stale after source-code changes.
 - Local embeddings and speech models can increase RAM usage.
-- Autonomous code editing, productivity scheduling and multi-agent orchestration remain planned.
+- Autonomous code editing and multi-agent orchestration remain planned.
 - The assistant is not fully offline: Groq, Edge TTS and live information services require connectivity.
 
 ---

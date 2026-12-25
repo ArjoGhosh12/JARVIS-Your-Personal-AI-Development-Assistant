@@ -1,0 +1,217 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1">
+
+    <title>JARVIS | Memory Intelligence</title>
+
+    <link rel="stylesheet"
+          href="/memory-assets/memory.css">
+
+    <script src="/memory-assets/memory.js" defer></script>
+
+</head>
+
+<body>
+
+    <header>
+
+        <div>
+            <h1>J.A.R.V.I.S.</h1>
+            <p>MARK VII // MEMORY INTELLIGENCE</p>
+        </div>
+
+        <a class="button" href="/">
+            MAIN HUD
+        </a>
+
+    </header>
+
+    <main>
+
+        <section id="login-panel" class="panel">
+
+            <h2>SECURE MEMORY ACCESS</h2>
+
+            <p>Enter your local memory access key.</p>
+
+            <form id="login-form">
+
+                <input
+                    id="access-key"
+                    type="password"
+                    placeholder="Memory access key"
+                    autocomplete="off"
+                    required
+                >
+
+                <button type="submit">
+                    AUTHENTICATE
+                </button>
+
+            </form>
+
+        </section>
+
+        <p id="status" role="status"></p>
+
+        <section id="dashboard" hidden>
+
+            <div class="toolbar">
+
+                <span class="online">
+                    ● AUTHENTICATED
+                </span>
+
+                <button id="logout">
+                    LOCK MEMORY
+                </button>
+
+            </div>
+
+            <div class="stats">
+
+                <article>
+                    <span>MEMORIES</span>
+                    <strong id="memory-count">--</strong>
+                </article>
+
+                <article>
+                    <span>PREFERENCES</span>
+                    <strong id="preference-count">--</strong>
+                </article>
+
+                <article>
+                    <span>SESSIONS</span>
+                    <strong id="session-count">--</strong>
+                </article>
+
+                <article>
+                    <span>EMBEDDINGS</span>
+                    <strong id="embedding-count">--</strong>
+                </article>
+
+            </div>
+
+            <nav id="navigation">
+
+                <button data-tab="memories" class="active">
+                    MEMORIES
+                </button>
+
+                <button data-tab="preferences">
+                    PREFERENCES
+                </button>
+
+                <button data-tab="history">
+                    HISTORY
+                </button>
+
+                <button data-tab="privacy">
+                    PRIVACY
+                </button>
+
+            </nav>
+
+            <section id="memories" class="panel tab">
+
+                <h2>MEMORY EXPLORER</h2>
+
+                <form id="search-form">
+
+                    <input
+                        id="search-query"
+                        placeholder="Search stored knowledge..."
+                        maxlength="500"
+                    >
+
+                    <button type="submit">
+                        SEARCH
+                    </button>
+
+                </form>
+
+                <div id="memory-results"></div>
+
+                <div class="toolbar">
+
+                    <button id="previous-page">
+                        PREVIOUS
+                    </button>
+
+                    <span id="page-label">Page 1</span>
+
+                    <button id="next-page">
+                        NEXT
+                    </button>
+
+                </div>
+
+            </section>
+
+            <section id="preferences"
+                     class="panel tab" hidden>
+
+                <h2>USER PREFERENCES</h2>
+
+                <div id="preference-results"></div>
+
+            </section>
+
+            <section id="history"
+                     class="panel tab" hidden>
+
+                <h2>CONVERSATION HISTORY</h2>
+
+                <div id="session-results"></div>
+
+                <div id="conversation-results"></div>
+
+            </section>
+
+            <section id="privacy"
+                     class="panel tab" hidden>
+
+                <h2>PRIVACY CONFIGURATION</h2>
+
+                <div id="privacy-results"></div>
+
+                <label class="export-option">
+
+                    <input
+                        type="checkbox"
+                        id="include-conversations"
+                    >
+
+                    Include conversation history in export
+
+                </label>
+
+                <button id="export-memory">
+                    EXPORT MEMORY DATABASE
+                </button>
+
+                <p class="muted">
+                    Exported files contain private information.
+                    Store them securely.
+                </p>
+
+            </section>
+
+        </section>
+
+    </main>
+
+    <footer>
+        JARVIS INTELLIGENCE CORE 
+    </footer>
+
+</body>
+
+</html>

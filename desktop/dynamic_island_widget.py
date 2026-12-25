@@ -1,5 +1,9 @@
 
 import json
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime
+from core.productivity.notification_client import NotificationClient
 import math
 import webbrowser
 import subprocess
@@ -23,7 +27,7 @@ from PySide6.QtGui import (
 )
 
 from PySide6.QtWidgets import (
-    QWidget,
+    QWidget, QPushButton, QPlainTextEdit, QLabel,
     QApplication,
     QMenu
 )
@@ -60,6 +64,114 @@ SIZES = {
     "AWAITING APPROVAL": (420, 150),
     "OFFLINE": (190, 38)
 }
+
+
+class ReminderCard(QWidget):
+    """Child of the existing Island. All HTTP calls run on one worker."""
+
+    def __init__(self, island):
+        super().__init__(island)
+        self.island = island
+        self.item = self.job = self.action = self.receipt = None
+        self.client = NotificationClient("visual")
+        self.worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="island")
+        self.resize(460, 182)
+        self.setStyleSheet("""
+            QLabel {color:#56e6ff; font:bold 10pt Consolas}
+            QPlainTextEdit {background:transparent;color:#d4e4eb;border:0;font:10pt "Segoe UI"}
+            QPushButton {background:#0a2731;color:#56e6ff;border:1px solid #226477;
+                         border-radius:12px;font:bold 10pt "Segoe UI"}
+            QPushButton:hover {background:#104458}
+            QPushButton:disabled {color:#64748b}
+        """)
+        self.header = QLabel(self)
+        self.header.setGeometry(18, 0, 424, 28)
+        self.title = QLabel(self)
+        self.title.setTextFormat(Qt.TextFormat.PlainText)
+        self.title.setStyleSheet('color:#edfaff;font:bold 12pt "Segoe UI"')
+        self.title.setGeometry(18, 28, 424, 30)
+        self.detail = QPlainTextEdit(self)
+        self.detail.setReadOnly(True)
+        self.detail.setGeometry(16, 59, 428, 68)
+        self.ack = QPushButton("Acknowledge", self)
+        self.snooze = QPushButton(self)
+        self.ack.setGeometry(18, 135, 200, 32)
+        self.snooze.setGeometry(242, 135, 200, 32)
+        self.ack.clicked.connect(lambda: self.choose("acknowledge"))
+        self.snooze.clicked.connect(lambda: self.choose("snooze"))
+        self.hide()
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.sync)
+        self.timer.start(100)
+        QApplication.instance().aboutToQuit.connect(self.stop)
+
+    def stop(self):
+        self.timer.stop()
+        self.worker.submit(self.client.close)
+        self.worker.shutdown(wait=False)
+
+    def display(self, item):
+        previous = self.item
+        self.item = item
+        if item:
+            when = datetime.fromisoformat(item["scheduled_at"]).astimezone()
+            self.header.setText(f"\u23f0  REMINDER   {item['priority'].upper()}   {when:%d %b  %I:%M %p}")
+            self.title.setText(self.title.fontMetrics().elidedText(
+                item["title"], Qt.TextElideMode.ElideRight, 420))
+            if self.detail.toPlainText() != item["message"]:
+                self.detail.setPlainText(item["message"])
+            self.snooze.setText(f"Snooze  {item['snooze_minutes']} min")
+            self.ack.setEnabled(True)
+            self.snooze.setEnabled(item["snooze_available"])
+        self.setVisible(bool(item))
+        if bool(previous) != bool(item):
+            self.island.fit_content()
+
+    def choose(self, action):
+        self.ack.setEnabled(False)
+        self.snooze.setEnabled(False)
+        self.action = (self.item, action)
+
+    def fetch(self):
+        data = self.client.poll()
+        if data is None:
+            return None
+        item = data["notification"]
+        if item and item["visual_delivery_status"] == "claimed":
+            return None
+        if item and item["visual_delivery_status"] != "displayed":
+            item = self.client.claim()
+        return {"notification": item}
+
+    def sync(self):
+        if self.job:
+            kind, future = self.job
+            if not future.done():
+                return
+            self.job = None
+            result = future.result()
+            if kind == "action":
+                self.display(None if result else self.item)
+                self.client.next_poll = 0
+            elif kind == "fetch" and result and not self.action:
+                self.display(result["notification"])
+        if self.item and "token" in self.item and not self.isVisible():
+            self.receipt = (self.item, False)
+            self.display(None)
+        if self.receipt:
+            self.job = ("report", self.worker.submit(self.client.report, *self.receipt))
+            self.receipt = None
+        elif self.action:
+            self.job = ("action", self.worker.submit(self.client.action, *self.action))
+            self.action = None
+        elif self.island.isVisible() and time.monotonic() >= self.client.next_poll:
+            self.job = ("fetch", self.worker.submit(self.fetch))
+
+    def paintEvent(self, event):
+        super().paintEvent(event)
+        if self.item and "token" in self.item and self.island.height() >= self.y() + self.height():
+            self.receipt = (self.item.copy(), True)
+            self.item.pop("token")
 
 
 class DynamicIsland(QWidget):
@@ -104,6 +216,7 @@ class DynamicIsland(QWidget):
         )
 
         self.resize(190, 38)
+        self.card = ReminderCard(self)
 
         # Smooth expansion animation
 
@@ -212,11 +325,14 @@ class DynamicIsland(QWidget):
 
         self.manual_expanded = False
 
-        width, height = SIZES.get(
-            status,
-            (320, 110)
-        )
+        self.fit_content()
 
+    def fit_content(self):
+        width, height = (420, 180) if self.manual_expanded else SIZES.get(self.status, (320, 110))
+        if self.card.item:
+            self.card.move(0, height)
+            width = self.card.width()
+            height += self.card.height()
         self.resize_island(width, height)
 
     def animate(self):
@@ -358,7 +474,8 @@ class DynamicIsland(QWidget):
 
         # Expanded content
 
-        if height > 80:
+        self.conversation_height = (self.card.y() if self.card.item else height)
+        if self.conversation_height > 80:
 
             self.draw_waveform(
                 painter,
@@ -476,7 +593,7 @@ class DynamicIsland(QWidget):
                 18,
                 80,
                 self.width() - 36,
-                max(0, self.height() - 90)
+                max(0, min(self.height(), self.conversation_height) - 90)
             ),
             Qt.AlignmentFlag.AlignHCenter
             | Qt.AlignmentFlag.AlignTop
@@ -584,6 +701,9 @@ class DynamicIsland(QWidget):
                 not self.manual_expanded
             )
 
+            if self.card.item:
+                self.fit_content()
+                return
             if self.manual_expanded:
 
                 self.resize_island(420, 180)

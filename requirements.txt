@@ -25,3 +25,4 @@ ddgs
 tavily-python
 sentence-transformers
 chromadb
+dateparser

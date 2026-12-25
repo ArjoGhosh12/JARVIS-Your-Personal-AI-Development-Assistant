@@ -106,6 +106,11 @@ class HUDState:
 
         }
 
+    def notification_snapshot(self, notification):
+        # Only the authenticated desktop endpoint may include reminder content.
+        with self.lock:
+            return {"status": self.status, "notification": notification}
+
     def snapshot(self):
 
         with self.lock:

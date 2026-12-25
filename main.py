@@ -26,6 +26,7 @@ from voice.text_normalizer import normalize_text
 from core.approval import request_approval
 from core.assistant import JarvisAssistant
 from core.hud_client import hud
+from core.productivity.notification_client import StandbyAnnouncements
 
 
 class Jarvis:
@@ -284,6 +285,7 @@ class Jarvis:
             self.process_command(command)
 
     def run(self):
+        announcements = StandbyAnnouncements(self.tts.speak)
 
         try:
 
@@ -296,7 +298,9 @@ class Jarvis:
                     "Awaiting wake word..."
                 )
 
-                self.wake_word.wait_for_wake_word()
+                if not self.wake_word.wait_for_wake_word(interrupt=announcements.ready):
+                    announcements.play()
+                    continue
 
                 hud.log("Wake word detected")
 
@@ -316,7 +320,7 @@ class Jarvis:
             raise
 
         finally:
-
+            announcements.close()
             hud.status(
                 "OFFLINE",
                 "Voice engine disconnected."
