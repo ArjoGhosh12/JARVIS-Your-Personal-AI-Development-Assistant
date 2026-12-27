@@ -1,5 +1,7 @@
 
 import asyncio
+import os
+import subprocess
 import threading
 import tempfile
 import time
@@ -19,7 +21,7 @@ class TextToSpeech:
         self.pitch = "-8Hz"
         self.volume = "+0%"
 
-        pygame.mixer.init()
+        self.offline = True
 
     async def generate_audio(self, text, output_path):
 
@@ -33,49 +35,85 @@ class TextToSpeech:
 
         await communicate.save(str(output_path))
 
-    def speak(self, text):
+    def speak(self, text, cancel=None, status=None):
         with self._playback:
-            return self._play(text)
+            if cancel is None:
+                return self._play(text)
+            return self._play(text, cancel, status)
 
-    def _play(self, text):
-        text = format_for_speech(text)
-        if not text or not text.strip():
-            return False
+    async def synthesize(self, text, path, cancel):
+        task = asyncio.create_task(self.generate_audio(text, path))
+        deadline = time.monotonic()+25
+        while not task.done():
+            if cancel.is_set() or time.monotonic() > deadline:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+                raise TimeoutError()
+            await asyncio.sleep(.015)
+        await task
 
-        print(f"JARVIS: {text}")
-
-        with tempfile.TemporaryDirectory() as directory:
-
-            audio_path = Path(directory) / "response.mp3"
-
-            try:
-
-                asyncio.run(
-                    self.generate_audio(
-                        text,
-                        audio_path
-                    )
-                )
-
-                pygame.mixer.music.load(
-                    str(audio_path)
-                )
-
-                pygame.mixer.music.play()
-
-                while pygame.mixer.music.get_busy():
-                    time.sleep(0.05)
+    def _play(self, text, cancel=None, status=None):
+        cancel = cancel or threading.Event()
+        if status is None:
+            def status(mode, start=None):
+                if start:
+                    start()
                 return True
-
-            except Exception as error:
-
-                print(f"TTS error: {error}")
+        text = format_for_speech(text)
+        if not text or cancel.is_set():
+            return False
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "response.mp3"
+                asyncio.run(self.synthesize(text, path, cancel))
+                if cancel.is_set():
+                    return False
+                if not pygame.mixer.get_init():
+                    pygame.mixer.init()
+                music = pygame.mixer.music
+                music.load(str(path))
+                try:
+                    if cancel.is_set() or not status("Edge TTS online", music.play):
+                        return False
+                    while music.get_busy():
+                        if cancel.wait(.015):
+                            return False
+                    return True
+                finally:
+                    music.stop()
+                    music.unload()
+        except Exception:
+            if not self.offline or os.name != "nt" or cancel.is_set():
                 return False
+        return self._windows(text, cancel, status)
 
-            finally:
+    def speak_private(self, text, cancel, status):
+        with self._playback:
+            return self._windows(format_for_speech(text), cancel, status)
 
-                pygame.mixer.music.stop()
-                pygame.mixer.music.unload()
+    def _windows(self, text, cancel, status):
+        if os.name != "nt" or cancel.is_set() or not text:
+            return False
+        if not status("Windows offline"):
+            return False
+        script = ("$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Speech;"
+                  "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;"
+                  f"$s.Rate={round(int(self.rate[:-1])/10)};"
+                  "[Console]::InputEncoding=[Text.Encoding]::UTF8;"
+                  "$s.Speak([Console]::In.ReadToEnd()); $s.Dispose()")
+        with subprocess.Popen(["powershell.exe", "-NoProfile", "-NonInteractive",
+                               "-Command", script], stdin=subprocess.PIPE,
+                              creationflags=subprocess.CREATE_NO_WINDOW) as proc:
+            payload = text.encode()
+            deadline = time.monotonic()+180
+            while not cancel.is_set() and time.monotonic() < deadline:
+                try:
+                    proc.communicate(payload, timeout=.025)
+                    return proc.returncode == 0
+                except subprocess.TimeoutExpired:
+                    payload = None
+            proc.kill()
+            return False
 
 
 if __name__ == "__main__":

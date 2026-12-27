@@ -87,8 +87,9 @@ class ProcessManager:
             [
                 sys.executable,
                 "-u",
-                str(BASE_DIR / "main.py")
+                str(BASE_DIR / "main.py"), "--supervised"
             ],
+            stdin=subprocess.PIPE,
             cwd=str(BASE_DIR)
         )
 
@@ -114,7 +115,14 @@ class ProcessManager:
 
     def stop_voice_engine(self):
 
-        self.stop_process(self.voice_engine)
+        voice = self.voice_engine
+        if voice is not None and voice.poll() is None and voice.stdin:
+            try:
+                voice.stdin.close()  # EOF requests a cooperative shutdown.
+                voice.wait(timeout=6)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+        self.stop_process(voice)
 
         self.voice_engine = None
 

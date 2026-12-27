@@ -36,6 +36,17 @@ def resolve_project(project_name):
     raise ValueError(f"Project not found: {project_name}")
 
 
+def tracked_changes(path):
+    """Inspect only an explicitly registered worktree without refreshing its index."""
+    import os
+    env = {k:v for k,v in os.environ.items() if not k.upper().startswith("GIT_")}
+    result = subprocess.run(
+        ["git", "--no-optional-locks", "-C", str(path), "-c", "core.fsmonitor=false",
+         "status", "--porcelain=v1", "-uno", "--ignore-submodules=all"],
+        env=env, capture_output=True, timeout=2, check=True, shell=False)
+    return bool(result.stdout.strip())
+
+
 def run_git(project_name, arguments):
 
     path = resolve_project(project_name)

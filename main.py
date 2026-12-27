@@ -13,17 +13,26 @@ if hasattr(sys.stderr, "reconfigure"):
         errors="replace"
     )
 import os
-import traceback
+import _thread
+import threading
+import keyboard
 import sounddevice as sd
+import time
 from datetime import datetime
-import traceback
-import sounddevice as sd
+from voice.advanced.audio_stream import AudioStream
+from voice.advanced.audio_telemetry import Telemetry
+from voice.advanced.conversation_manager import Conversation
+from voice.advanced.interruption_manager import StopDetector, allowed, words
+from voice.advanced.speech_controller import SpeechController
+from voice.advanced.streaming_transcriber import Transcriber
+from voice.advanced.voice_commands import PATH, clean, load, local
+from voice.advanced.wake_word_manager import WakeGate
+from voice.speech_to_text import load_model
 from voice.wake_word import WakeWordDetector
 from voice.audio_recorder import AudioRecorder
-from voice.speech_to_text import transcribe
 from voice.text_to_speech import TextToSpeech
-from voice.text_normalizer import normalize_text
 from core.approval import request_approval
+from core.proactive.proactive_commands import COMMANDS, match as proactive_match
 from core.assistant import JarvisAssistant
 from core.hud_client import hud
 from core.productivity.notification_client import StandbyAnnouncements
@@ -38,179 +47,194 @@ class Jarvis:
             "Initializing neural systems..."
         )
 
-        device = os.getenv("JARVIS_MIC_DEVICE", "").strip()
-        if device:
-            sd.default.device = (int(device), sd.default.device[1])
-        sd.check_input_settings(samplerate=16000, channels=1, dtype="int16")
-        print("[MIC]", sd.query_devices(kind="input"), flush=True)
-
-        self.wake_word = WakeWordDetector(
-            threshold=0.30
-        )
-
-        self.recorder = AudioRecorder(
-            threshold=0.005,
-            silence_duration=2.5,
-            max_duration=60,
-            speech_timeout=30
-        )
-
-        self.tts = TextToSpeech()
+        cfg = self.cfg = load()
+        self.data = {"state": "INITIALIZING"}
+        self.device_override = os.getenv("JARVIS_MIC_DEVICE", "").strip()
+        device = int(self.device_override) if self.device_override else cfg["audio"]["input_device"]
+        self.source = AudioStream(device, self.data)
+        self.session = Conversation(cfg["conversation"])
+        wake = cfg["wake_word"]
+        self.gate = WakeGate(wake["confidence_threshold"], wake["cooldown_seconds"])
+        self.wake_word = WakeWordDetector(self.gate.threshold)
+        vad = cfg["vad"]
+        self.recorder = AudioRecorder(threshold=None if vad["adaptive_threshold"] else .005,
+                                      silence_duration=vad["silence_duration_seconds"],
+                                      max_duration=vad["maximum_recording_seconds"])
+        options = cfg["speech_recognition"].copy()
+        if options.get("mode") == "eco":
+            options.update(cpu_threads=2, beam_size=1, streaming_preview=False)
+        load_model(options["cpu_threads"])
+        self.engine = TextToSpeech()
+        for field in ("voice", "pitch", "volume", "rate"):
+            setattr(self.engine, field, cfg["speech"][field])
+        self.engine.offline = cfg["speech"]["offline_fallback"]
         self.assistant = JarvisAssistant()
-
+        self.assistant.voice = True
+        self.transcriber = Transcriber(self.data, options)
+        self.controller = SpeechController(self.engine, self.data)
+        self.detector = None
+        self.hotkey = None
+        self.telemetry = None
+        if cfg["telemetry"]["enabled"]:
+            self.telemetry = Telemetry(self.data, self.assistant.memory_key,
+                                       cfg["telemetry"], self.controller.stop)
         self.running = True
+        self.interrupted = False
+        self.next_check = 0
+        self.device_mtime = 0
 
-        self.sleep_commands = {
-            "go to sleep",
-            "standby",
-            "go to standby",
-            "stop listening",
-            "goodbye"
-        }
+    def status(self, state, message=""):
+        self.data.update(state=state, message=message[:400])
+        hud.status(state, "Voice approval required" if state == "AWAITING APPROVAL" else "")
 
-        self.exit_commands = {
-            "shutdown jarvis",
-            "exit jarvis",
-            "terminate jarvis",
-            "close jarvis"
-        }
+    def speak(self, text, priority=5, private=False):
+        self.data.update(active=False, waveform=[], rms=0, peak=0, clipping=False)
+        self.status("SPEAKING", text)
+        future = self.controller.submit(text, priority, private)
+        options = self.cfg["barge_in"]
+        monitor = allowed(self.cfg, text) and self.source.stream is not None
+        wake_only = options["require_wake_word"]
+        self.source.frames.clear()
+        if monitor:
+            try:
+                if wake_only:
+                    self.wake_word.model.reset()
+                    self.gate.hits = 0
+                else:
+                    if self.detector is None:
+                        self.detector = StopDetector(options)
+                    self.detector.begin(text)
+            except Exception as error:
+                print("[STOP] Detector unavailable:", type(error).__name__)
+                monitor = False
+        voiced = 0
+        while not future.done():
+            if not monitor or future.stopped.is_set():
+                time.sleep(.01)
+                continue
+            try:
+                block = self.source.read()
+                if self.data.get("play_id") != future.token:
+                    continue
+                rms = self.data["rms"]
+                threshold = self.source.noise.threshold
+                if wake_only:
+                    voiced = voiced + 80 if rms >= threshold else 0
+                    score = float(max(self.wake_word.model.predict(block).values(), default=0))
+                    self.data["wake_score"] = score
+                    detected = (voiced >= options["minimum_speech_duration_ms"]
+                                and self.gate.accept(score, True))
+                else:
+                    detected = self.detector.feed(block, rms, threshold)
+                if detected:
+                    self.controller.stop(future.token)
+            except Exception as error:
+                print("[STOP] Monitor unavailable:", type(error).__name__)
+                monitor = False
+        success = future.result()
+        if self.detector:
+            self.detector.begin("")
+        if future.stopped.is_set():
+            self.interrupted = True
+            self.session.interrupt()
+            self.source.frames.clear()
+            self.status("INTERRUPTED", "Playback stopped")
+            # Keep incoming frames for the next command while the UI updates.
+            time.sleep(.12)
+        else:
+            time.sleep(.16)
+            self.source.frames.clear()
+        return success
 
-        hud.log("Voice engine initialized")
-        hud.log("Whisper model loaded")
-        hud.log("AI backend connected")
-
-    def speak(self, text):
-
-        hud.status("SPEAKING", text)
-
-        hud.assistant(text)
-
-        self.tts.speak(text)
+    def resume(self):
+        options = self.cfg["barge_in"]
+        self.interrupted = False
+        if not options["resume_listening_after_interrupt"]:
+            self.session.end()
+            return False
+        if options["spoken_acknowledgement"]:
+            self.speak("Okay, sir.", private=True)
+            self.interrupted = False
+        self.session.resume()
+        return True
 
     def greet(self):
-
-        now = datetime.now().astimezone()
-        hour = now.hour
-
-        if 5 <= hour < 12:
-            greeting = "Good morning"
-
-        elif 12 <= hour < 17:
-            greeting = "Good afternoon"
-
-        elif 17 <= hour < 21:
-            greeting = "Good evening"
-
-        else:
-            greeting = "Hello"
-
-        message = (
-            f"{greeting}, sir. "
-            "All systems are operational. "
-            "JARVIS is at your service."
-        )
-
-        print(f"[SYSTEM] Local time: {now.strftime('%I:%M %p')}")
-
-        hud.assistant(message)
-
-        hud.status("SPEAKING", message)
-
-        self.tts.speak(message)
-
-        hud.status(
-            "STANDBY",
-            "Awaiting your instructions, sir."
-        )
+        hour = datetime.now().hour
+        greeting = ("Good morning" if 5 <= hour < 12 else "Good afternoon"
+                    if 12 <= hour < 17 else "Good evening" if 17 <= hour < 21 else "Hello")
+        self.speak(f"{greeting}, sir. JARVIS is at your service.")
 
     def listen(self):
-
-        hud.status(
-            "LISTENING",
-            "Listening to your command..."
-        )
-
-        audio = self.recorder.record()
-
+        self.data.update(final="", preview="", truncated=False, duration=0)
+        if self.session.phase not in ("initial", "resuming"):
+            self.source.frames.clear()
+        self.status("LISTENING", "Listening to your command...")
+        self.recorder.speech_timeout = (
+            self.cfg["conversation"]["follow_up_timeout_seconds"]
+            if self.session.phase in ("followup", "resuming") else self.cfg["vad"]["speech_timeout_seconds"])
+        audio = self.recorder.record(self.source, self.transcriber.preview,
+                                     self.cfg["audio"]["pre_buffer_seconds"])
         if audio is None:
             return None
-
-        hud.status(
-            "TRANSCRIBING",
-            "Processing speech..."
-        )
-
-        text = transcribe(audio)
-
-        if not text:
-            return None
-
-        text = normalize_text(text)
-
-        print(f"YOU: {text}")
-
-        hud.user(text)
-
+        self.status("TRANSCRIBING", "Processing speech...")
+        text = self.transcriber.final(audio)
+        self.data["final"] = text[:400]
         return text
 
     def process_command(self, command):
-
-        hud.status(
-            "THINKING",
-            "Analyzing your request..."
-        )
-
-        hud.log(f"Received command: {command}")
-
-        try:
-
-            response = self.assistant.ask(command)
-
-        except Exception as error:
-
-            print(
-                f"[ASSISTANT ERROR] {error}",
-                flush=True
-            )
-
-            hud.status(
-                "STANDBY",
-                "Assistant request failed."
-            )
-
-            self.tts.speak(
-                "I encountered a processing error, sir. "
-                "Please try again."
-            )
-
-            return
-
-        reply = response.get(
-            "reply",
-            "Unable to complete the request."
-        )
-
-        self.speak(reply)
+        self.status("THINKING", "Analyzing your request...")
+        cmd = clean(command)
+        phrases = {words(p) for p in self.cfg["barge_in"]["stop_phrases"]}
+        if words(command) in phrases or words(cmd) in phrases:
+            self.controller.stop()
+            return ""
+        reply = local(cmd, self)
+        if reply is not None:
+            self.session.dialogue.clear()
+        if reply is None:
+            reply = self.session.resolve(cmd)
+        if reply is not None:
+            if reply:
+                self.speak(reply, private=True)
+            return reply
+        if proactive_match(command) in (COMMANDS[5], COMMANDS[6], COMMANDS[8]):
+            self.speak("After the prompt, press Control Shift Y to approve or Control Shift N to reject.")
+            if self.interrupted:
+                return ""
+            self.status("AWAITING APPROVAL", "Local intelligence change")
+        request = self.session.expand(command, cmd)
+        context = self.session.context(cmd)
+        response = self.assistant.ask(request, context=context) if context else self.assistant.ask(request)
+        self.session.remember(request, response)
+        reply = response.get("reply", "Unable to complete the request.")
+        self.speak(reply, private=response.get("private", False))
+        if self.interrupted and self.session.dialogue:
+            self.session.dialogue[-1]["interrupted"] = True
 
         if "confirm" in response:
 
             confirmation = response["confirm"]
 
-            self.speak(
-            "Authorization required. "
-            "Press Control Shift Y to approve, "
-            "or Control Shift N to reject."
-            )
+            if not self.interrupted:
+                self.speak(
+                    "Authorization required. Press Control Shift Y to approve, "
+                    "or Control Shift N to reject."
+                )
+            if self.interrupted:
+                # Never leave a hidden approval or play the next prompt.
+                try:
+                    self.assistant.reject(confirmation["id"])
+                except Exception:
+                    hud.log("Interrupted approval could not be rejected. Await expiry.")
+                return ""
 
-            hud.status(
+            self.status(
                 "AWAITING APPROVAL",
                 confirmation["what"]
             )
 
             hud.log("Authorization required")
 
-            print("\nAPPROVAL REQUIRED")
-            print(confirmation["what"])
 
             try:
                 approved = request_approval(timeout=30)
@@ -220,7 +244,7 @@ class Jarvis:
 
             if approved:
 
-                hud.status(
+                self.status(
                     "EXECUTING",
                     "Executing approved operation..."
                 )
@@ -228,8 +252,6 @@ class Jarvis:
                 result = self.assistant.confirm(
                     confirmation["id"]
                 )
-
-                print(result.get("output", ""))
 
                 self.speak(
                     result.get("reply", "Completed.")
@@ -248,85 +270,127 @@ class Jarvis:
                 else:
                     self.speak(result["reply"])
 
+            return ""
+        return reply
+
     def conversation(self):
-
-        while self.running:
-
-            command = self.listen()
-
-            if not command:
-
-                hud.status("STANDBY", "No speech detected. Awaiting wake word.")
+        if self.interrupted:
+            if not self.resume():
                 return
-
-            clean = (
-                command.lower()
-                .strip()
-                .rstrip(".!?")
-            )
-
-            if clean in self.exit_commands:
-
-                self.speak(
-                    "Shutting down. Goodbye, sir."
-                )
-
+        else:
+            self.session.wake()
+        while self.running:
+            self.interrupted = False
+            command = self.listen()
+            if not command:
+                return
+            cmd = clean(command)
+            if cmd in {"shutdown jarvis", "exit jarvis", "terminate jarvis", "close jarvis"}:
+                self.speak("Shutting down. Goodbye, sir.")
                 self.running = False
                 return
-
-            if clean in self.sleep_commands:
-
-                self.speak(
-                    "Entering standby mode."
-                )
-
+            if cmd in {"go to sleep", "standby", "go to standby", "stop listening",
+                       "goodbye", "cancel", "cancel conversation", "end conversation"}:
+                self.speak("Entering standby mode.")
+                if self.interrupted and self.resume():
+                    continue
+                return
+            reply = self.process_command(command)
+            if self.interrupted:
+                if not self.resume():
+                    return
+                continue
+            self.session.complete(reply or "Please specify the operation.", command)
+            if self.session.phase == "standby":
                 return
 
-            self.process_command(command)
+    def check(self, announcements):
+        if time.monotonic() >= self.next_check:
+            self.next_check = time.monotonic()+3
+            if not self.device_override and PATH.stat().st_mtime_ns != self.device_mtime:
+                self.device_mtime = PATH.stat().st_mtime_ns
+                device = load()["audio"]["input_device"]
+                if device != self.source.device:
+                    self.source.device = device
+                    self.source.close()
+                    raise OSError("Device changed")
+        return announcements.ready()
 
     def run(self):
-        announcements = StandbyAnnouncements(self.tts.speak)
-
+        announcements = StandbyAnnouncements(lambda text: self.speak(text, 10))
         try:
-
-            self.greet()
-
+            shortcut = self.cfg["barge_in"]["stop_hotkey"]
+            if shortcut:
+                try:
+                    self.hotkey = keyboard.add_hotkey(shortcut, self.controller.stop)
+                except Exception:
+                    print("[STOP] Global shortcut unavailable")
+            greeted = False
             while self.running:
-
-                hud.status(
-                    "STANDBY",
-                    "Awaiting wake word..."
-                )
-
-                if not self.wake_word.wait_for_wake_word(interrupt=announcements.ready):
-                    announcements.play()
-                    continue
-
-                hud.log("Wake word detected")
-
-                hud.status("LISTENING", "Wake word detected. Speak now.")
-                print("[VOICE] Wake word detected. Speak now.", flush=True)
-
-                self.conversation()
-
+                try:
+                    if self.source.stream is None:
+                        self.check(announcements)
+                        self.source.open()
+                        if self.cfg["audio"]["automatic_calibration"]:
+                            self.status("INITIALIZING", "Calibrating microphone")
+                            self.source.calibrate(self.cfg["audio"]["calibration_seconds"])
+                    if not greeted:
+                        greeted = True
+                        self.greet()
+                        if self.interrupted:
+                            self.conversation()
+                            continue
+                    self.source.frames.clear()
+                    self.status("STANDBY", "Awaiting wake word...")
+                    if not self.interrupted and not self.wake_word.wait_for_wake_word(
+                            lambda: self.check(announcements), self.source, self.gate):
+                        announcements.play()
+                        if not self.interrupted:
+                            continue
+                    self.conversation()
+                except Exception as error:
+                    print("[VOICE]", type(error).__name__, flush=True)
+                    self.source.close()
+                    self.status("MICROPHONE UNAVAILABLE" if isinstance(error, (OSError, sd.PortAudioError))
+                                else "OFFLINE", "Retrying voice engine")
+                    time.sleep(1)
+                finally:
+                    self.session.end()
+                    self.transcriber.reset()
+                    self.data.update(final="", message="", active=False, duration=0)
+                    self.interrupted = False
         except KeyboardInterrupt:
-
-            print("JARVIS terminated.")
-
-        except Exception as error:
-
-            hud.log(f"System error: {error}")
-            traceback.print_exc()
-            raise
-
+            pass
         finally:
+            self.running = False
+            self.controller.close()
+            if self.hotkey:
+                keyboard.remove_hotkey(self.hotkey)
+            if self.detector:
+                self.detector.close()
+            self.source.close()
+            self.status("OFFLINE")
+            if self.telemetry:
+                self.telemetry.close()
+            self.transcriber.close()
             announcements.close()
-            hud.status(
-                "OFFLINE",
-                "Voice engine disconnected."
-            )
+
+
+def watch_supervisor():
+    # Use the raw descriptor so a daemon never holds the buffered stdin lock.
+    try:
+        os.read(sys.stdin.fileno(), 1)
+    finally:
+        _thread.interrupt_main()
 
 
 if __name__ == "__main__":
-
-    Jarvis().run()
+    from desktop.session_lock import SessionLock
+    owner = SessionLock(r"Local\ArjoJarvisVoice")
+    try:
+        if owner.acquired:
+            if "--supervised" in sys.argv:
+                threading.Thread(target=watch_supervisor, daemon=True).start()
+            Jarvis().run()
+    finally:
+        owner.close()

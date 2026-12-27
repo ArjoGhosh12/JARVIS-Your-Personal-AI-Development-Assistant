@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Productivity · JARVIS</title>
+<link rel="stylesheet" href="/productivity-assets/productivity.css">
+<script type="module" src="/productivity-assets/productivity.js"></script></head>
+<body>
+<header><button id="menu" aria-label="Toggle navigation" hidden>☰</button>
+<strong>J.A.R.V.I.S.</strong><span id="zone">LOCAL PRODUCTIVITY</span>
+<a href="/">Main HUD</a><button id="lock" hidden>Lock</button></header>
+<form id="gate"><div class="reactor"></div><small>PRIVATE WORKSPACE</small>
+<h1>Productivity</h1><p>Unlock tasks, reminders and daily intelligence on this device.</p>
+<label>Memory access key<input id="key" type="password" required autocomplete="off" maxlength="512"></label>
+<button class="primary">Unlock dashboard →</button><p role="alert" id="error"></p></form>
+<div id="shell" hidden><nav aria-label="Productivity"></nav>
+<main><div class="bar"><h1 id="title"></h1><button id="refresh">Refresh</button></div>
+<p id="notice" role="status"></p><div id="tools" class="bar"></div><div id="view"></div></main></div>
+<dialog><form id="editor"></form></dialog>
+</body></html>

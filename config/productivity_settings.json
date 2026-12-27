@@ -87,6 +87,22 @@
         "maximum_spoken_results": 5
     },
 
+    "dashboard": {
+        "enabled": true,
+        "refresh_interval_seconds": 5,
+        "default_page": "overview",
+        "default_task_filter": "active",
+        "default_calendar_view": "month",
+        "default_analytics_period_days": 7,
+        "maximum_page_size": 100,
+        "enable_live_updates": true,
+        "enable_desktop_integration": true,
+        "enable_keyboard_shortcuts": true,
+        "require_confirmation_for_deletion": true,
+        "theme": "jarvis_dark",
+        "animations_enabled": true
+    },
+
     "daily_briefing": {
         "enabled": true,
         "time": "08:00",

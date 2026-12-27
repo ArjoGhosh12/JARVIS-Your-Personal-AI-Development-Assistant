@@ -1,0 +1,71 @@
+{
+    "enabled": true,
+    "database_path": "storage/jarvis_proactive.db",
+    "monitor_interval_seconds": 30,
+    "event_retention_days": 30,
+    "maximum_events_per_cycle": 20,
+
+    "system_monitor": {
+        "enabled": true,
+        "cpu_warning_percent": 85,
+        "ram_warning_percent": 90,
+        "disk_warning_percent": 90,
+        "battery_warning_percent": 20,
+        "sustained_warning_seconds": 60
+    },
+
+    "developer_monitor": {
+        "enabled": true,
+        "poll_interval_seconds": 120,
+        "monitor_git": true,
+        "monitor_managed_servers": true,
+        "monitor_development_errors": true,
+        "monitor_dependencies": false
+    },
+
+    "productivity_monitor": {
+        "enabled": true,
+        "deadline_warning_minutes": 30,
+        "monitor_overdue_tasks": true,
+        "monitor_urgent_tasks": true
+    },
+
+    "context_awareness": {
+        "enabled": true,
+        "detect_active_application": true,
+        "detect_active_project": true,
+        "capture_screenshots": false,
+        "capture_keystrokes": false,
+        "store_window_titles": false
+    },
+
+    "behaviour_intelligence": {
+        "enabled": false,
+        "retention_days": 14,
+        "store_application_usage": false
+    },
+
+    "recommendations": {
+        "enabled": true,
+        "cooldown_seconds": 900,
+        "maximum_notifications_per_hour": 4,
+        "minimum_confidence": 0.75,
+        "voice_enabled": true,
+        "dynamic_island_enabled": true
+    },
+
+    "action_policy": {
+        "automatic_execution": false,
+        "require_approval": true,
+        "allow_process_termination": false,
+        "allow_file_modification": false,
+        "allow_git_operations": false,
+        "allow_dependency_installation": false
+    },
+
+    "quiet_hours": {
+        "enabled": true,
+        "start": "23:00",
+        "end": "07:00"
+    }
+}

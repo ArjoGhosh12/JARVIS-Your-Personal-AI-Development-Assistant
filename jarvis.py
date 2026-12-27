@@ -67,7 +67,8 @@ from core.memory.memory_auth import (
 from core.tool_router import select_tools
 from groq import Groq, RateLimitError, APITimeoutError
 import re
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from voice.advanced.dialogue import VoiceTurn, with_dialogue
 from dotenv import load_dotenv
 
 from hud.state import hud_state
@@ -1061,9 +1062,48 @@ app = FastAPI(
     version="2.0.0"
 )
 
+from voice.advanced.voice_api import router as voice_router
+app.include_router(voice_router)
 app.include_router(memory_router)
+from core.proactive.proactive_api import router as proactive_router
+from core.proactive.proactive_scheduler import scheduler as proactive
+from core.proactive import proactive_commands
+
+proactive.gate = agent_lock
+proactive.pending = pending
+app.include_router(proactive_router)
+app.on_event("startup")(proactive.start)
+
+
+@app.on_event("shutdown")
+async def stop_proactive():
+    await asyncio.to_thread(proactive.stop)
+
+
 app.include_router(productivity_router)
 app.include_router(briefing_router)
+from core.productivity.dashboard_api import router as dashboard_router
+from desktop.productivity import destination, open_productivity
+
+app.include_router(dashboard_router)
+PRODUCTIVITY_DIR = HERE / "static" / "productivity"
+app.mount("/productivity-assets", StaticFiles(directory=str(PRODUCTIVITY_DIR)), name="productivity-assets")
+
+
+@app.middleware("http")
+async def productivity_headers(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith(("/productivity", "/api/productivity")):
+        response.headers["Cache-Control"] = "no-store"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+    return response
+
+
+@app.get("/productivity", include_in_schema=False)
+def productivity_dashboard():
+    return FileResponse(PRODUCTIVITY_DIR / "index.html")
 
 MEMORY_STATIC_DIR = HERE / "static" / "memory"
 
@@ -1162,6 +1202,7 @@ def remove_expired_approvals():
 class Chat(BaseModel):
 
     text: str
+    voice_context: list[VoiceTurn] = Field(default_factory=list, max_length=20)
 
 
 class Confirm(BaseModel):
@@ -1332,6 +1373,22 @@ def chat(request: Chat, http_request: Request):
             }
 
      
+        command = proactive_commands.match(text)
+        if command:
+            verify_memory_access(http_request, http_request.headers.get("X-Memory-Key"))
+            try:
+                reply = proactive_commands.handle(command, proactive)
+            except Exception:
+                reply = "Intelligence request failed."
+            return {"reply": reply, "private": True}
+
+        page = destination(text)
+        if page:
+            verify_memory_access(http_request, http_request.headers.get("X-Memory-Key"))
+            integration = load_productivity_settings()["integration"]
+            if integration["enabled"] and integration["local_commands"] and open_productivity(page):
+                return {"reply": "Opening productivity, sir."}
+            return {"reply": "Productivity navigation is disabled or unavailable, sir."}
         if match_command(text):
             verify_memory_access(http_request, http_request.headers.get("X-Memory-Key"))
             try:
@@ -1391,13 +1448,15 @@ def chat(request: Chat, http_request: Request):
                 )
             }
 
+        voice = http_request.headers.get("X-Jarvis-Voice") == "1"
+        context = request.voice_context if voice else []
         memory_request = any(
             item["function"]["name"] in MEMORY_HANDLERS
             for item in select_tools(text, TOOLS)
         )
         if memory_request and not load_memory_settings().get("enabled", True):
             return {"reply": "Memory is disabled, sir."}
-        if not memory_request:
+        if not memory_request and not voice:
             add_history("user", text)
 
         # Execute simple commands locally without Groq.
@@ -1411,7 +1470,7 @@ def chat(request: Chat, http_request: Request):
                     flush=True
                 )
 
-                if not memory_request:
+                if not memory_request and not voice:
 
                     add_history("assistant", local_reply)
 
@@ -1429,7 +1488,7 @@ def chat(request: Chat, http_request: Request):
             traceback.print_exc()
             reply = "A local operation failed, sir. Please check the logs."
 
-            if not memory_request:
+            if not memory_request and not voice:
 
                 add_history("assistant", reply)
 
@@ -1441,7 +1500,7 @@ def chat(request: Chat, http_request: Request):
                 "role": "system",
                 "content": SYSTEM
             },
-            *history
+            *([{"role": "user", "content": text}] if voice else history)
         ]
         if memory_request:
             messages = [{"role": "system", "content": SYSTEM},
@@ -1459,12 +1518,17 @@ def chat(request: Chat, http_request: Request):
 
             
             selected_tools = select_tools(text, TOOLS)
+            # Never expose action tools in a completion that contains previous
+            # voice turns. Explicit commands use normal independent routing.
+            if context and not memory_request:
+                messages = with_dialogue(messages, context)
+                selected_tools = []
 
             # Verify that tool schemas are serializable.
             json.dumps(selected_tools)
             allowed_names = {item["function"]["name"] for item in selected_tools}
 
-            for _ in range(MAX_TOOL_ITERATIONS):
+            for iteration in range(MAX_TOOL_ITERATIONS):
 
                 response = groq_completion(
                     messages=messages,
@@ -1482,13 +1546,13 @@ def chat(request: Chat, http_request: Request):
                         or "Request completed, sir."
                     )
 
-                    if not memory_request:
+                    if not memory_request and not voice:
 
                         add_history("assistant", reply)
 
-                    return {
-                        "reply": reply
-                    }
+                    if voice and not memory_request and iteration == 0 and message.content:
+                        return {"reply": reply, "conversational": True}
+                    return {"reply": reply}
 
                 messages.append({
                     "role": "assistant",
@@ -1526,6 +1590,7 @@ def chat(request: Chat, http_request: Request):
                         approval_id = uuid.uuid4().hex
 
                         pending[approval_id] = {
+                            "voice": voice,
                             "name": name,
                             "arguments": arguments,
                             "expires_at": (
@@ -1541,7 +1606,7 @@ def chat(request: Chat, http_request: Request):
 
                         hud_state.update(
                             "AWAITING APPROVAL",
-                            description
+                            "Voice approval required" if voice else description
                         )
 
                         return {
@@ -1571,7 +1636,7 @@ def chat(request: Chat, http_request: Request):
                 "number of processing steps."
             )
 
-            if not memory_request:
+            if not memory_request and not voice:
 
                 add_history("assistant", reply)
 
@@ -1592,7 +1657,7 @@ def chat(request: Chat, http_request: Request):
                 reply = "The AI service timed out, sir."
             else:
                 reply = "I encountered an error, sir. Please check the backend logs."
-            if not memory_request:
+            if not memory_request and not voice:
                 add_history("assistant", reply)
             return {"reply": reply}
 
@@ -1707,10 +1772,8 @@ def confirm(request: Confirm):
                     + "\n".join(references)
                 )
 
-            add_history(
-                "assistant",
-                reply
-            )
+            if not operation.get("voice"):
+                add_history("assistant", reply)
 
             return {
                 "reply": reply,
@@ -1754,10 +1817,8 @@ def confirm(request: Confirm):
             traceback.print_exc()
             reply = "The operation returned a result, sir, but I could not summarize it. Check the dashboard output."
 
-        add_history(
-            "assistant",
-            reply
-        )
+        if not operation.get("voice"):
+            add_history("assistant", reply)
 
         return {
             "reply": reply,

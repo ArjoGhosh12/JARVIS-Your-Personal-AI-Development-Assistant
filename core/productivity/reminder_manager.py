@@ -460,6 +460,29 @@ class ReminderManager:
     # CANCEL REMINDER
     # ======================================================
 
+    def edit_pending(self, reminder_id, title, description, priority, scheduled_at=None):
+        from .task_reminders import TaskReminderManager
+        TaskReminderManager(self.db).initialize()
+        title = self.validate_title(title)
+        description = self.validate_description(description)
+        if priority not in self.PRIORITIES:
+            raise ValueError("Invalid priority.")
+        stamp = self.normalize_datetime(scheduled_at) if scheduled_at else None
+        with self.db.transaction(write=True) as conn:
+            now = utc_now()
+            if stamp and stamp <= now:
+                raise ValueError("Choose a future reminder time.")
+            if conn.execute("SELECT 1 FROM task_reminders WHERE reminder_id=?", (reminder_id,)).fetchone():
+                raise ValueError("Edit the linked task instead.")
+            if not conn.execute("""UPDATE reminders SET title=?,description=?,priority=?,updated_at=?,
+                    scheduled_at=coalesce(?,scheduled_at),
+                    delivery_attempts=CASE WHEN ? IS NULL THEN delivery_attempts ELSE 0 END,
+                    last_attempt_at=CASE WHEN ? IS NULL THEN last_attempt_at ELSE NULL END
+                    WHERE status='pending' AND id=?""",
+                    (title, description, priority, now, stamp, stamp, stamp, reminder_id)).rowcount:
+                raise ValueError("Pending reminder not found.")
+        return {"success": True}
+
     def cancel_reminder(self, reminder_id):
 
         result = self.db.execute(

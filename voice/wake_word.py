@@ -1,10 +1,5 @@
-
-import queue
-import time
 from pathlib import Path
 
-import numpy as np
-import sounddevice as sd
 import openwakeword
 
 from openwakeword.model import Model
@@ -79,86 +74,27 @@ class WakeWordDetector:
     # WAKE-WORD DETECTION
     # ======================================================
 
-    def wait_for_wake_word(self, interrupt=None):
-
-        audio_queue = queue.Queue(maxsize=20)
-
+    def wait_for_wake_word(self, interrupt=None, source=None, gate=None):
+        from voice.advanced.audio_stream import AudioStream
+        from voice.advanced.wake_word_manager import WakeGate
+        owned = source is None
+        source = source or AudioStream(self.device)
+        gate = gate or WakeGate(self.threshold, 2)
         self.model.reset()
-
-        def callback(indata, frames, time_info, status):
-
-            if status:
-                print(f"[MIC] {status}")
-
-            try:
-
-                audio_queue.put_nowait(
-                    indata.copy().flatten()
-                )
-
-            except queue.Full:
-
-                pass
-
-        print("[WAKE] Waiting for 'Hey Jarvis'...")
-
-        with sd.InputStream(
-            samplerate=self.sample_rate,
-            channels=1,
-            dtype="int16",
-            blocksize=self.block_size,
-            device=self.device,
-            callback=callback
-        ):
-
-            last_report = 0.0
-            while True:
-
-                try:
-
-                    if interrupt and interrupt():
-                        return False
-                    audio = audio_queue.get(timeout=0.25 if interrupt else 5)
-
-                except queue.Empty:
-
-                    if interrupt:
-                        continue
-                    print("[WAKE] No microphone data received.")
-                    continue
-
-                predictions = self.model.predict(audio)
-
-                confidence = max(
-                    predictions.values(),
-                    default=0.0
-                )
-
-                rms = np.sqrt(
-                    np.mean(
-                        audio.astype(np.float32) ** 2
-                    )
-                )
-
-                if time.monotonic() - last_report >= 5:
-                    print(f"[WAKE] Confidence: {confidence:.3f} | MIC: {rms:.1f}", flush=True)
-                    last_report = time.monotonic()
-
-                if confidence >= self.threshold:
-
-                    print("\n[WAKE] Hey Jarvis detected!")
-
+        gate.hits = 0
+        try:
+            while not (interrupt and interrupt()):
+                audio = source.read()
+                source.noise.observe(source.data["rms"])
+                score = float(max(self.model.predict(audio).values(), default=0))
+                source.data["wake_score"] = score
+                if gate.accept(score):
                     return True
+            return False
+        finally:
+            if owned:
+                source.close()
 
-
-# ==========================================================
-# INDEPENDENT TEST
-# ==========================================================
 
 if __name__ == "__main__":
-
-    detector = WakeWordDetector(
-        threshold=0.4
-    )
-
-    detector.wait_for_wake_word()
+    WakeWordDetector().wait_for_wake_word()

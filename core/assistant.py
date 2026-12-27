@@ -14,21 +14,24 @@ class JarvisAssistant:
 
         self.session = requests.Session()
         self.session.trust_env = False
+        self.voice = False
         self.memory_key = os.getenv("JARVIS_MEMORY_KEY") or dotenv_values(
             Path(__file__).resolve().parents[1] / ".env").get("JARVIS_MEMORY_KEY")
 
-    def ask(self, command):
+    def ask(self, command, *, context=None):
 
         try:
 
             response = self.session.post(
 
                 f"{self.base_url}/chat",
-                headers={"X-Memory-Key": self.memory_key} if self.memory_key else {},
+                headers={**({"X-Memory-Key": self.memory_key} if self.memory_key else {}),
+                         **({"X-Jarvis-Voice": "1"} if self.voice else {})},
                 allow_redirects=False,
 
                 json={
-                    "text": command
+                    "text": command,
+                    **({"voice_context": context} if self.voice and context else {})
                 },
 
                 timeout=120

@@ -534,23 +534,16 @@ class TaskManager:
                 for key in fields
             )
 
-            result = self.db.execute(
-                f"""
-                UPDATE tasks
-                SET {assignments}
-                WHERE id = ?
-                  AND status IN (
-                      'pending', 'in_progress'
-                  )
-                """,
-                (*fields.values(), task_id)
-            )
-
-            if result["rowcount"] != 1:
-
-                raise ValueError(
-                    "Active task not found."
-                )
+            from .task_reminders import TaskReminderManager
+            links = TaskReminderManager(self.db)
+            links.initialize()
+            with self.db.transaction(write=True) as conn:
+                changed = conn.execute(
+                    f"UPDATE tasks SET {assignments} WHERE id=? AND status IN ('pending','in_progress')",
+                    (*fields.values(), task_id))
+                if not changed.rowcount:
+                    raise ValueError("Active task not found.")
+                links.sync_pending(conn, task_id, "due_at" in fields)
 
             return self.get_task(task_id)
 
@@ -567,11 +560,16 @@ class TaskManager:
 
     def change_status(self, task_id, status):
 
+        if status in ("completed", "cancelled"):
+            from .task_reminders import TaskReminderManager
+            result = TaskReminderManager(self.db).close_task(task_id, status)
+            return {**result, "task_id": task_id, "status": status, "message": (
+                f"Task marked as {status}." if result["success"] else "Task transition not allowed."
+            )}
+
         transitions = {
             "pending": {"in_progress"},
-            "in_progress": {"pending"},
-            "completed": {"pending", "in_progress"},
-            "cancelled": {"pending", "in_progress"}
+            "in_progress": {"pending"}
         }
 
         if status not in transitions:

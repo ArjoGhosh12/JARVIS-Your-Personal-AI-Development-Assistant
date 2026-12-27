@@ -3,7 +3,7 @@
 
 > Just A Rather Very Intelligent System
 
-An intelligent, voice-controlled desktop assistant inspired by Iron Man's J.A.R.V.I.S., designed for software developers, desktop automation, real-time information retrieval and everyday productivity.
+A Windows voice assistant inspired by Iron Man's J.A.R.V.I.S. for software development, desktop automation, research and everyday planning.
 
 ![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi)
@@ -12,30 +12,52 @@ An intelligent, voice-controlled desktop assistant inspired by Iron Man's J.A.R.
 ![Windows](https://img.shields.io/badge/Windows-11-blue?logo=windows)
 ![SQLite](https://img.shields.io/badge/SQLite-Persistent_Memory-003B57?logo=sqlite)
 ![ChromaDB](https://img.shields.io/badge/ChromaDB-Codebase_RAG-purple)
+![Voice](https://img.shields.io/badge/Voice-Local_Recognition-0078D4)
+![Phase](https://img.shields.io/badge/Phase-5.3_Advanced_Voice-8A2BE2)
 ![Status](https://img.shields.io/badge/Status-Active_Development-yellow)
 
 ---
 
 ## 📌 Overview
 
-J.A.R.V.I.S. is a Python-based personal AI assistant that combines Large Language Models, natural language processing, speech recognition, desktop automation and software development intelligence.
+J.A.R.V.I.S. combines local speech recognition, a FastAPI backend and Groq for conversational responses. It can inspect software projects, manage development services, answer questions and organize tasks, reminders and daily briefings.
 
-Unlike conventional chatbots, JARVIS is designed to interact directly with the operating system, understand local development projects, inspect source code, manage development services and retrieve real-time information.
+The Dynamic Island shows the current interaction and notification cards. The HUD displays system activity, while separate local dashboards provide access to persistent memory and productivity data.
 
-The system features an Iron Man-inspired interactive HUD dashboard and an animated Dynamic Island interface, providing a seamless desktop assistant experience.
+> **Try it:** Say “Hey Jarvis,” wait for the listening indicator and ask “Explain Docker.” Say “Stop” during the reply, then ask “How is it different from Kubernetes?” within the follow-up window.
 
 ## ✨ Features
 
 ### 🎙️ Intelligent Voice Interaction
 
-- Hands-free activation using "Hey Jarvis".
-- Wake-word detection using OpenWakeWord.
-- Speech recognition using Faster Whisper.
-- Natural voice responses using Microsoft Edge TTS.
-- Context-aware conversational interactions.
-- Technical terminology and pronunciation normalization.
-- Automatic standby and wake-up functionality.
-- Time-based personalized greetings.
+- One SoundDevice microphone stream shared by wake detection, recording and interruption detection.
+- OpenWakeWord ONNX activation with a confidence threshold, consecutive detections and cooldown.
+- Automatic ambient calibration, adaptive speech detection, pre-roll and bounded recording.
+- Local Faster Whisper recognition using one CPU INT8 model and a bounded work queue.
+- Vocabulary hints for names such as FloodWatch, VisionDrive, FastAPI, CUDA and PyTorch.
+- Optional provisional previews from short windows. Only final transcripts reach command routing.
+- Serialized speech playback for replies, reminders, daily briefings and proactive alerts.
+- Online Microsoft Edge TTS with Windows offline fallback and adjustable speech rate.
+
+### 💬 Conversational Memory
+
+- Continue speaking without repeating the wake word. The default follow-up window is 20 seconds.
+- Keep up to six recent ordinary question-and-answer pairs in RAM, with a 6,000-character context budget.
+- Use short clarification answers, pronouns, corrections and comparisons across turns.
+- Retain an interrupted explanation so that “Make it simpler” has a subject.
+- Resolve local time directly from Windows and use short city follow-ups for time and weather.
+- Clear the current discussion with “New topic,” “Start over” or “Forget this conversation.” Standby and timeout also clear it.
+
+Voice context is separate from typed chat and saved SQLite memories. The backend can send recent ordinary exchanges to Groq for conversational follow-ups. Private replies, approval requests and tool results stay out of this voice history. A response using earlier voice turns has no action tools available.
+
+### 🛑 Speech Interruption
+
+Say **Stop** during playback without a wake word, click **Stop speaking** on the Island or use a configured global shortcut. All three paths cancel the active response through the same speech controller.
+
+- The local Windows English recognizer checks short microphone windows against a phrase grammar.
+- Playback IDs prevent a delayed button request from cancelling the next reply.
+- The assistant transitions from `SPEAKING` to `INTERRUPTED` to `LISTENING` without a spoken acknowledgement by default.
+- Stopping an announcement leaves it unacknowledged and eligible for the configured delivery retry policy.
 
 ### 🖥️ Desktop Automation
 
@@ -53,10 +75,11 @@ The system features an Iron Man-inspired interactive HUD dashboard and an animat
 - Animated floating desktop widget.
 - Always-on-top interface.
 - Automatic expansion during interactions.
-- Real-time assistant status.
-- Animated audio visualization.
-- User command and assistant response display.
-- Quick access to the full dashboard.
+- Standby, listening, speech detected, transcribing, thinking, speaking, approval, execution, interruption, microphone and connection states.
+- Listening waveform based on measured microphone RMS levels.
+- Optional preview text, finalized transcripts and playback status.
+- Asynchronous stop-speaking control and notification cards.
+- Quick access to the HUD and productivity dashboard.
 - Windows startup integration.
 
 ### 📊 Interactive HUD Dashboard
@@ -165,7 +188,7 @@ JARVIS includes a dedicated development intelligence engine designed to assist s
 - Optional background maintenance scheduler.
 - Optional contextual memory injection, disabled by default.
 - Approval-gated memory updates and deletion.
-- Conversation/session storage infrastructure; automatic recording and historical-session recall are not yet fully integrated.
+- Stored session browsing and export where session data exists. Automatic long-term recording of voice conversations remains unimplemented.
 
 Memory integration is undergoing end-to-end testing. The local memory dashboard supports search, preference and session browsing, statistics and JSON export. Conversation history is optional during export.
 
@@ -178,6 +201,22 @@ Memory integration is undergoing end-to-end testing. The local memory dashboard 
 - Receive Dynamic Island notifications and spoken announcements during standby.
 - Snooze or acknowledge notifications.
 
+### 📋 Productivity Dashboard and Daily Briefings
+
+- Browse tasks, reminders, calendar views, analytics and briefing history.
+- Create and edit tasks and reminders, review deadlines and manage notification delivery.
+- Generate daily, quick, developer and agenda summaries on demand.
+- Schedule a daily briefing with missed-briefing recovery and a once-per-day delivery policy.
+- Combine tasks, reminders, system health, project status, weather and news in a bounded spoken summary.
+
+### 💡 Proactive Intelligence
+
+- Monitor sustained system load, disk usage, battery level, development services, Git state and upcoming deadlines.
+- Review observations, events and recommendations in the Intelligence view.
+- Limit repeated recommendations using confidence thresholds, cooldowns, hourly limits and quiet hours.
+- Require approval for monitoring changes and recommendation decisions. Approving a recommendation requests a fresh check.
+- Keep application usage tracking optional and disabled by default.
+
 ### 🌦️ Real-Time Information
 
 - Current weather conditions.
@@ -185,7 +224,7 @@ Memory integration is undergoing end-to-end testing. The local memory dashboard 
 - Humidity and wind speed.
 - Weather forecasts.
 - International time zones.
-- Current local time in different cities.
+- Local clock queries without a network lookup and city time via geocoding and time-zone data.
 - Open-Meteo API integration.
 
 ### 🌐 Internet Research
@@ -218,36 +257,46 @@ Memory integration is undergoing end-to-end testing. The local memory dashboard 
 
 ```mermaid
 flowchart TD
-    A[User voice] --> B[OpenWakeWord]
-    B --> C[Audio recorder]
-    C --> D[Faster Whisper]
-    D --> E[Text normalization]
-    E --> F[FastAPI backend]
-    F --> G{Command routing}
-    G --> H[Local commands]
-    G --> I[Groq reasoning and tool router]
-    H --> M[SQLite memory and local retrieval]
-    H --> L[Live information and research]
-    I --> J{Approval required?}
-    J -->|Yes| K[User confirmation]
-    J -->|No| Q[Tool execution]
-    K -->|Approved| Q
-    K -->|Rejected| S[Response]
-    Q --> N[Desktop and developer tools]
-    Q --> R[Codebase RAG]
-    Q --> M
-    R --> V[ChromaDB and MiniLM]
-    V --> S
-    N --> S
-    M --> S
-    L --> S
-    I --> S
-    M -. Optional external context .-> I
-    S --> T[Speech formatter]
-    T --> U[Edge TTS]
-    F --> W[HUD state manager]
-    W --> X[Dynamic Island]
-    W --> Y[Interactive dashboard]
+    Mic[Single microphone stream] --> Ring[Bounded audio ring]
+    Ring --> Wake[OpenWakeWord ONNX]
+    Wake --> Record[Adaptive VAD and recorder]
+    Ring --> Record
+    Record --> STT[Faster Whisper CPU INT8]
+    STT -->|Final text| Voice[Voice session and local controls]
+    STT -.->|Optional preview| Metrics[Protected voice telemetry]
+    Voice -->|Command and eligible context| API[FastAPI backend]
+    API --> Route{Command routing}
+    Route --> Local[Local commands and live information]
+    Route --> LLM[Groq reasoning]
+    LLM --> Gate{Sensitive tool?}
+    Gate -->|Yes| Approval[User approval]
+    Approval -->|Approved| Tools[Desktop and developer tools]
+    Gate -->|No| Tools
+    Tools --> RAG[Codebase RAG and ChromaDB]
+    Local --> Memory[SQLite memory and productivity]
+    Memory -.->|Optional saved memory context| LLM
+    Local --> Reply[Response]
+    Tools --> Reply
+    RAG --> Reply
+    LLM --> Reply
+    Reply --> Speech[Serialized speech controller]
+    Voice -->|Local reply| Speech
+    Schedulers[Reminders, briefings and proactive checks] --> Delivery[Notification delivery]
+    Delivery -->|Standby announcements| Speech
+    Delivery --> Island[Dynamic Island]
+    Speech --> Online[Edge TTS and Pygame]
+    Speech --> Offline[Windows System.Speech]
+    Ring -->|During speech| Stop[Local stop phrase detector]
+    Stop --> Cancel[Cancel current playback]
+    Island -->|Stop button| Cancel
+    Shortcut[Optional shortcut] --> Cancel
+    Cancel --> Speech
+    Cancel -->|Resume| Record
+    Voice --> Metrics
+    Speech --> Metrics
+    Metrics --> Island
+    API --> HUD[HUD and WebSocket updates]
+    API --> Pages[Memory and productivity dashboards]
 ```
 
 ---
@@ -261,14 +310,16 @@ flowchart TD
 | ASGI Server | Uvicorn |
 | Large Language Model | OpenAI GPT-OSS 120B |
 | LLM Inference | Groq API |
-| Wake Word Detection | OpenWakeWord |
-| Speech Recognition | Faster Whisper |
-| Speech Synthesis | Microsoft Edge TTS |
-| Audio Processing | SoundDevice, NumPy |
+| Wake Word Detection | OpenWakeWord with ONNX Runtime |
+| Speech Recognition | Faster Whisper small, CPU INT8 |
+| Stop Phrase Recognition | Python.NET and Windows System.Speech, en-US |
+| Speech Synthesis | Microsoft Edge TTS and Windows System.Speech |
+| Capture and Playback | SoundDevice, NumPy and pygame-ce |
+| Voice Conversation | Bounded in-memory turn history |
 | Desktop GUI | PySide6 |
 | Desktop Dashboard | PyWebView |
 | Frontend | HTML, CSS, JavaScript |
-| Real-Time Communication | WebSockets |
+| Real-Time Communication | HUD WebSocket and authenticated HTTP polling for voice telemetry |
 | System Monitoring | psutil |
 | Desktop Automation | PyAutoGUI |
 | Internet Search | DDGS |
@@ -276,7 +327,7 @@ flowchart TD
 | Code Analysis | Python AST |
 | Embeddings | Sentence Transformers / all-MiniLM-L6-v2 |
 | Codebase Vector Store | ChromaDB |
-| Persistent Memory | SQLite |
+| Persistent Storage | SQLite for memory, productivity and proactive events |
 | Semantic Retrieval | Local embeddings and hybrid ranking |
 | Version Control | Git |
 | Configuration | JSON, Environment Variables |
@@ -312,6 +363,8 @@ JARVIS/
 │   ├── developer_settings.json
 │   ├── project_services.json
 │   ├── productivity_settings.json
+│   ├── proactive_settings.json
+│   ├── voice_settings.json
 │   ├── rag_settings.json
 │   └── memory_settings.json
 │
@@ -327,6 +380,17 @@ JARVIS/
 │   ├── research_commands.py
 │   │
 │   ├── rag_reasoning.py
+│   ├── proactive/
+│   │   ├── proactive_scheduler.py
+│   │   ├── system_monitor.py
+│   │   ├── developer_monitor.py
+│   │   ├── productivity_monitor.py
+│   │   ├── context_manager.py
+│   │   ├── event_engine.py
+│   │   ├── recommendation_engine.py
+│   │   ├── action_manager.py
+│   │   ├── delivery.py
+│   │   └── proactive_api.py
 │   ├── productivity/
 │   │   ├── database.py
 │   │   ├── datetime_parser.py
@@ -335,7 +399,16 @@ JARVIS/
 │   │   ├── reminder_manager.py
 │   │   ├── recurrence_manager.py
 │   │   ├── reminder_scheduler.py
+│   │   ├── task_reminders.py
+│   │   ├── notification_client.py
 │   │   ├── notification_delivery.py
+│   │   ├── briefing_generator.py
+│   │   ├── briefing_scheduler.py
+│   │   ├── briefing_commands.py
+│   │   ├── briefing_history.py
+│   │   ├── briefing_api.py
+│   │   ├── dashboard_service.py
+│   │   ├── dashboard_api.py
 │   │   ├── productivity_commands.py
 │   │   ├── productivity_tools.py
 │   │   └── productivity_api.py
@@ -376,6 +449,23 @@ JARVIS/
 │       └── rag_tools.py
 │
 ├── voice/
+│   ├── advanced/
+│   │   ├── audio_stream.py
+│   │   ├── audio_processor.py
+│   │   ├── audio_telemetry.py
+│   │   ├── microphone_calibrator.py
+│   │   ├── voice_activity_detector.py
+│   │   ├── wake_word_manager.py
+│   │   ├── contextual_vocabulary.py
+│   │   ├── streaming_transcriber.py
+│   │   ├── conversation_manager.py
+│   │   ├── dialogue.py
+│   │   ├── speech_controller.py
+│   │   ├── interruption_manager.py
+│   │   ├── benchmark_stop.py
+│   │   ├── voice_commands.py
+│   │   ├── voice_diagnostics.py
+│   │   └── voice_api.py
 │   ├── wake_word.py
 │   ├── audio_recorder.py
 │   ├── speech_to_text.py
@@ -385,6 +475,8 @@ JARVIS/
 │
 ├── desktop/
 │   ├── process_manager.py
+│   ├── session_lock.py
+│   ├── productivity.py
 │   ├── dynamic_island_widget.py
 │   └── tray.py
 │
@@ -392,12 +484,20 @@ JARVIS/
 │   └── state.py
 │
 ├── static/memory/           # Memory dashboard
+├── static/productivity/     # Productivity and Intelligence views
 ├── assets/
 ├── logs/
 ├── storage/                 # Local SQLite data (ignored by Git)
 ├── vector_db/               # Local vector indexes (ignored by Git)
 ├── test_memory_integration.py
 ├── test_productivity_integration.py
+├── test_productivity_dashboard.py
+├── test_notification_delivery.py
+├── test_daily_briefing.py
+├── test_proactive_intelligence.py
+├── test_advanced_voice.py
+├── test_voice_interruption.py
+├── test_voice_dialogue.py
 └── Readme.md
 ```
 
@@ -412,9 +512,10 @@ JARVIS/
 - Miniconda or Anaconda
 - Git
 - Visual Studio Code
-- Working microphone and speakers
-- Internet connection
-- Groq API key
+- Microphone supporting mono 16 kHz input and speakers or a headset
+- Internet connection for initial model downloads, Groq, Edge TTS and online information
+- Groq API key for the conversational backend
+- Windows English (United States) speech recognizer and Python.NET for wake-free speech cancellation
 
 ### Step 1 — Clone the Repository
 
@@ -433,6 +534,17 @@ conda activate jarvis
 python -m pip install -r requirements.txt
 ```
 
+Check the Python.NET bridge and Windows speech components in the activated environment.
+
+```powershell
+python -c "import clr"
+Add-Type -AssemblyName System.Speech
+[System.Speech.Recognition.SpeechRecognitionEngine]::InstalledRecognizers() |
+    Select-Object Id, Culture
+```
+
+If the Python import fails, run `python -m pip install pythonnet`. The stop detector needs an `en-US` recognizer. Installed speech synthesis voices alone do not provide recognition. The Island button remains available if the recognizer cannot load.
+
 ### Step 4 — Configure Environment Variables
 
 Create a `.env` file in the project root.
@@ -446,7 +558,7 @@ Obtain a Groq API key from:
 
 https://console.groq.com/keys
 
-Generate a local access key for the memory dashboard and protected APIs.
+For a new installation, generate one local access key for the memory and productivity dashboards, notification clients and voice telemetry. Keep the existing key when upgrading.
 
 ```powershell
 python -c "import secrets; print(secrets.token_urlsafe(32))"
@@ -459,7 +571,7 @@ Never commit the `.env` file to GitHub.
 ### Step 5 — Download Wake Word Models
 
 ```powershell
-python -c "import openwakeword; openwakeword.utils.download_models()"
+python -c "from openwakeword.utils import download_models; download_models()"
 ```
 
 The Faster Whisper speech recognition model may also download during its first initialization.
@@ -494,7 +606,7 @@ Keep the following memory integration defaults unless you explicitly want extern
 }
 ```
 
-Merge these properties into the existing configuration rather than replacing the entire file.
+Merge these properties into the existing configuration. They control persistent memory separately from the current voice discussion.
 
 Initialize the database:
 
@@ -504,8 +616,6 @@ python -c "from core.memory.database import memory_db; memory_db.initialize()"
 
 Embedding models may download on first use. Index only projects you intend to make available for retrieval.
 
----
-
 ### Step 8 — Configure Tasks and Reminders
 
 Review `config/productivity_settings.json` before scheduling reminders.
@@ -514,6 +624,73 @@ Review `config/productivity_settings.json` before scheduling reminders.
 - Tasks and reminders are stored in `storage/jarvis_productivity.db`.
 - The backend starts the reminder scheduler automatically and checks for due reminders every five seconds.
 - Automatic task deadline reminders are disabled by default. Enable `tasks.automatic_deadline_reminders` for a 30-minute advance reminder.
+- The dashboard refresh interval is five seconds. Notification delivery polls every two seconds, with up to three attempts and a 15-second retry delay.
+- The daily briefing is enabled at 08:00 in `Asia/Kolkata`. Review `daily_briefing.weather_location`, news topics, startup recovery and the 150-word speech limit.
+
+### Step 9 — Configure Proactive Intelligence
+
+Review `config/proactive_settings.json`. The current configuration enables monitoring every 30 seconds and developer checks every 120 seconds. Events use `storage/jarvis_proactive.db` with 30-day retention.
+
+| Setting | Current value |
+|---|---|
+| Recommendation confidence threshold | 0.75 |
+| Recommendation cooldown | 15 minutes |
+| Maximum recommendations per hour | 4 |
+| Quiet hours | 23:00–07:00 |
+| Application usage tracking | Disabled |
+| Automatic action execution | Disabled |
+
+### Step 10 — Configure Advanced Voice
+
+Review `config/voice_settings.json` before starting the voice engine. The following values describe the current configuration.
+
+| Area | Setting |
+|---|---|
+| Capture | Mono INT16 at 16 kHz, 80 ms blocks, 16-block ring |
+| Calibration | 3 seconds at startup, 0.5 seconds of recording pre-roll |
+| Wake word | Hey Jarvis, threshold 0.40, 2-second cooldown |
+| Recording | 15 seconds to start, 2 seconds of silence to finish, 45-second limit |
+| Balanced recognition | Whisper small, CPU INT8, 4 threads, beam size 5 |
+| Eco recognition | Same model, 2 threads, beam size 1, previews disabled |
+| Conversation | Continuous mode, 20-second follow-up window, 6 exchanges |
+| Voice | `en-GB-RyanNeural`, rate +5%, pitch -8 Hz |
+| Interruption | Enabled, no wake word, 0.84 minimum confidence, 750 ms cooldown |
+| Stop phrase window | 1 second, minimum speech duration 200 ms |
+| Telemetry | Up to 15 updates per second, reduced in standby |
+
+List devices first. Select a valid input ID from the output or use the Windows default.
+
+```powershell
+python -m voice.advanced.voice_diagnostics
+python -m voice.advanced.voice_diagnostics --device default
+```
+
+For a specific microphone, replace `3` with its input ID. An existing `JARVIS_MIC_DEVICE` environment variable overrides the saved selection.
+
+```powershell
+python -m voice.advanced.voice_diagnostics --device 3
+```
+
+Choose **one** recognition profile. Changes apply at the next voice startup.
+
+```powershell
+# Current default
+python -m voice.advanced.voice_diagnostics --mode balanced --no-preview
+
+# Optional incremental previews
+python -m voice.advanced.voice_diagnostics --mode balanced --preview
+
+# Lower CPU use
+python -m voice.advanced.voice_diagnostics --mode eco
+```
+
+The global stop shortcut is disabled initially. To enable it, choose an unused combination such as `Ctrl + Alt + X`.
+
+```powershell
+python -m voice.advanced.voice_diagnostics --stop-hotkey ctrl+alt+x
+```
+
+Use `python -m voice.advanced.voice_diagnostics --stop-hotkey off` to disable it. Keep the approval shortcuts free.
 
 ---
 
@@ -525,6 +702,8 @@ Review `config/productivity_settings.json` before scheduling reminders.
 conda activate jarvis
 .\start_island.bat
 ```
+
+The launcher expects `%USERPROFILE%\miniconda3\envs\jarvis\python.exe`. It starts the backend, voice engine and Island together. Leave the microphone quiet during calibration, then wait for standby. A Windows session lock guards against duplicate voice processes.
 
 ### Full Dashboard Mode
 
@@ -556,13 +735,17 @@ http://127.0.0.1:8765
 
 Open [Memory Dashboard](http://127.0.0.1:8765/memory) on the same computer and enter your `JARVIS_MEMORY_KEY`.
 
+### Productivity Dashboard
+
+Open [Productivity](http://127.0.0.1:8765/productivity) or [Intelligence](http://127.0.0.1:8765/productivity#intelligence) locally. Use the same `JARVIS_MEMORY_KEY` for protected data. The HUD, desktop tray and Island also provide productivity shortcuts.
+
 ### Interactive API Documentation
 
 ```text
 http://127.0.0.1:8765/docs
 ```
 
-Avoid launching multiple service supervisors simultaneously.
+Choose one launch mode. For manual operation, start the backend and voice engine in separate activated terminals. Close the existing supervisor before switching modes.
 
 ---
 
@@ -571,6 +754,45 @@ Avoid launching multiple service supervisors simultaneously.
 Activate the assistant by saying:
 
 > Hey Jarvis
+
+Wait for the listening indicator before the first command. During continuous conversation, speak again within the follow-up window.
+
+### Conversation and Clarification
+
+| First request | Follow-up |
+|---|---|
+| Explain machine learning. | Give me a practical example. |
+| Compare Python and Java. | Which one is easier to learn? |
+| Explain Docker. | Stop. Then ask “How is it different from Kubernetes?” |
+| What time is it? | London? Then ask “And in Tokyo?” |
+| What is the weather in Delhi? | What about Mumbai? |
+
+If JARVIS asks which city you mean, answer with the city name. Use “Repeat that” to replay a recent reply. For an operation such as deleting a file, specify the target explicitly.
+
+### Speech Interruption
+
+During speech, say any phrase configured in `barge_in.stop_phrases`.
+
+| Short commands | Longer commands |
+|---|---|
+| Stop | Jarvis stop |
+| Wait | Stop speaking |
+| Hold on | That's enough |
+| Be quiet | Cancel speech |
+
+If playback contains the same phrase, try another phrase or use the Island button. Stopping speech does not undo a completed operation.
+
+### Voice Settings and Diagnostics
+
+- Calibrate my microphone.
+- Check my microphone.
+- Show voice diagnostics.
+- Speak slower.
+- Speak faster.
+- Enable continuous conversation.
+- Disable continuous conversation.
+- Enable interruption mode.
+- Disable interruption mode.
 
 ### Desktop Automation
 
@@ -642,8 +864,37 @@ Index a project before requesting semantic explanations. Use exact discovered pr
 - Remind me every Monday at 9 AM to review the sprint
 - Show my reminders
 
+### Productivity and Daily Briefings
+
+- Open my productivity dashboard.
+- Show my productivity analytics.
+- Open the reminder center.
+- Give me a quick briefing.
+- Read my developer briefing.
+- What is my agenda today?
+- Read my last briefing.
+- Set my daily briefing time to 8 AM.
+- Enable daily briefing.
+- Disable daily briefing.
+
+### Proactive Intelligence
+
+- What needs my attention?
+- Check my system health.
+- Show proactive recommendations.
+- Are there any development problems?
+- What should I work on next?
+- Show my recent alerts.
+- Dismiss this recommendation.
+- Enable proactive monitoring.
+- Disable proactive monitoring.
+
 ### Assistant Controls
 
+- Repeat that.
+- New topic.
+- Forget this conversation.
+- Cancel conversation.
 - Go to sleep.
 - Go to standby.
 - Stop listening.
@@ -664,12 +915,13 @@ Index a project before requesting semantic explanations. Use exact discovered pr
 | POST | `/hud/update` | Update assistant state |
 | GET | `/developer/status` | Development service status |
 | GET | `/memory` | Local memory dashboard |
+| GET | `/productivity` | Productivity dashboard and Intelligence view |
 | GET | `/memory/status` | Memory statistics, scheduler and external-context status |
 | WebSocket | `/ws` | Real-time HUD communication |
 
 ### Protected Local APIs
 
-Requests to `/memory/status`, `/api/memory/*` and `/api/productivity/*` require a loopback connection and the `X-Memory-Key` header.
+Requests to `/memory/status`, `/api/memory/*`, `/api/productivity/*` and `/api/voice/*` require a loopback connection and the `X-Memory-Key` header.
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -685,6 +937,41 @@ Requests to `/memory/status`, `/api/memory/*` and `/api/productivity/*` require 
 | GET | `/api/productivity/notifications`, `/api/productivity/notifications/active` | Review notifications |
 | POST | `/api/productivity/notifications/{notification_id}/snooze` | Defer a notification |
 | POST | `/api/productivity/notifications/{notification_id}/acknowledge` | Acknowledge a notification |
+
+#### Dashboard, Briefing and Intelligence APIs
+
+The following paths are relative to `/api/productivity`.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/dashboard/overview`, `/dashboard/calendar`, `/dashboard/analytics` | Review work, calendar entries and trends |
+| GET | `/dashboard/records/{kind}` | Browse records by category |
+| GET, PUT | `/dashboard/settings` | Read or update dashboard preferences |
+| POST | `/dashboard/tasks`, `/dashboard/reminders` | Create a task or reminder |
+| PUT | `/dashboard/tasks/{item}`, `/dashboard/reminders/{item}` | Edit an item |
+| POST | `/dashboard/tasks/{item}/{action}`, `/dashboard/reminders/{item}/cancel` | Change task state or cancel a reminder |
+| GET | `/briefings/status`, `/briefings/latest`, `/briefings/history` | Inspect scheduling and saved briefings |
+| POST | `/briefings/generate` | Generate a briefing |
+| GET, PATCH | `/briefings/settings` | Read or change briefing settings |
+| GET | `/proactive`, `/proactive/status`, `/proactive/observations` | Review the monitor and current observations |
+| GET | `/proactive/events`, `/proactive/recommendations`, `/proactive/recommendations/{nid}` | Inspect events and recommendations |
+| POST | `/proactive/recommendations/{nid}/{action}` | Request approval for a recheck, rejection, dismissal or snooze |
+| GET, POST | `/proactive/config` | Read configuration or request an approved change |
+| GET, DELETE | `/proactive/usage` | Inspect usage data or request approved removal |
+| GET | `/notifications/{notification_id}/status` | Inspect delivery status |
+| POST | `/notifications/claim`, `/notifications/{notification_id}/delivery/{outcome}` | Internal delivery claims and receipts |
+
+#### Voice APIs
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/api/voice/diagnostics` | Latest device, RMS, peak, clipping, speech activity, wake score, recording duration, inference latency, CPU, memory and playback state |
+| POST | `/api/voice/snapshot` | Internal telemetry update from the voice engine |
+| POST | `/api/voice/stop/{token}` | Request cancellation for the current playback ID |
+
+The latest snapshot expires after three seconds without updates. It can include preview and final text, a reply excerpt and a short RMS history. A stale stop token returns HTTP 409. The voice client receives cancellation through its telemetry exchange.
+
+Voice requests use `X-Jarvis-Voice: 1` on `/chat` and may supply `voice_context` pairs with `question`, `answer` and `interrupted` fields. This header selects conversation handling and grants no additional permissions.
 
 ### Example API Request
 
@@ -721,6 +1008,9 @@ Keyboard shortcuts in the voice approval interface:
 | Ctrl + Shift + Y | Approve operation |
 | Ctrl + Shift + N | Reject operation |
 | Ctrl + Alt + J | Toggle Dynamic Island |
+| Ctrl + Alt + X | Stop speech if configured with the example shortcut |
+
+Stopping an approval prompt cancels speech and requests rejection of the pending operation. Wake-word confidence and stop-phrase confidence do not identify the speaker or grant approval.
 
 ---
 
@@ -729,9 +1019,8 @@ Keyboard shortcuts in the voice approval interface:
 Validate Python source files:
 
 ```powershell
-python -m py_compile jarvis.py
-python -m py_compile core/tool_router.py
-python -m compileall core/developer
+python -m py_compile jarvis.py main.py core/tool_router.py
+python -m compileall -q voice core/developer core/productivity core/proactive desktop
 ```
 
 Check tool registration and routing, then run the live command suite with the backend running.
@@ -753,11 +1042,43 @@ python test_jarvis.py Codebase
 python test_jarvis.py Projects
 ```
 
-Run the memory access and productivity checks from the project root.
+### Voice, Productivity and Proactive Regression Tests
+
+Run from the project root with the Conda environment activated. These tests use synthetic audio and mocked services for voice interactions.
 
 ```powershell
-python -m unittest test_memory_api test_datetime_parser test_task_manager test_productivity test_reminder_scheduler test_notification_delivery test_productivity_integration
+python -B -m unittest `
+    test_advanced_voice test_voice_interruption test_voice_dialogue `
+    test_notification_delivery test_daily_briefing test_productivity_dashboard `
+    test_productivity test_productivity_integration test_task_manager `
+    test_reminder_scheduler test_datetime_parser test_proactive_intelligence
 ```
+
+The Phase 5.3 regression run passed 193 tests. The suite covers recording boundaries, playback races, context isolation, approval handling, notification delivery, scheduling and proactive monitoring.
+
+### Synthetic Stop Latency
+
+```powershell
+python -B -m voice.advanced.benchmark_stop
+```
+
+This Windows benchmark feeds synthesized “stop” audio to the local recognizer at eight block alignments. It measures speech onset to a mocked mixer stop call. It uses neither a physical microphone nor audible playback.
+
+| Reference measurement | Result |
+|---|---|
+| Successful detections | 8 of 8 |
+| Median | 467.75 ms |
+| Range | 434.3–523.2 ms |
+| Below 500 ms | 6 of 8 |
+
+### Manual Voice Checks
+
+1. Start the Island and wait for calibration to finish. Check microphone diagnostics and the listening waveform.
+2. Ask for a long explanation. Say “Stop” during playback and immediately ask a related question without the wake word.
+3. Repeat with the Island button and optional shortcut. Confirm that the next response plays normally.
+4. Try both speakers and a headset. Check whether JARVIS hearing its own speech triggers an interruption.
+5. Interrupt a test announcement and verify it remains unacknowledged. Confirm that an unrelated reminder still arrives.
+6. Say “New topic” or wait for standby. Check that a new question does not inherit the previous discussion.
 
 Monitor application logs:
 
@@ -774,6 +1095,7 @@ Run from the project root in the `jarvis` Conda environment:
 ```powershell
 python -m py_compile jarvis.py core/tool_router.py
 python -m compileall -q core/memory core/developer
+python -m unittest test_memory_api
 python -u test_memory_integration.py
 ```
 
@@ -787,6 +1109,10 @@ $key = Read-Host "JARVIS_MEMORY_KEY" -AsSecureString
 $headers = @{ "X-Memory-Key" = [System.Net.NetworkCredential]::new("", $key).Password }
 Invoke-RestMethod http://127.0.0.1:8765/memory/status -Headers $headers | ConvertTo-Json -Depth 10
 Invoke-RestMethod http://127.0.0.1:8765/api/productivity/status -Headers $headers
+Invoke-RestMethod http://127.0.0.1:8765/api/productivity/briefings/status -Headers $headers
+Invoke-RestMethod http://127.0.0.1:8765/api/productivity/proactive/status -Headers $headers
+Invoke-RestMethod http://127.0.0.1:8765/api/voice/diagnostics -Headers $headers |
+    Select-Object state, device, rms, peak, clipping, latency_ms, cpu, rss_mb, playback
 Remove-Variable headers, key
 ```
 
@@ -848,7 +1174,19 @@ Verify explicit storage and recall, restart JARVIS and repeat recall, then verif
 - Local memory dashboard, access key protection and JSON export
 - Task management, analytics, recurring reminders and background scheduling
 - Dynamic Island and voice notifications with snooze and acknowledgement
-- Calendar integration and daily briefings (planned)
+- Productivity dashboard with calendar views, analytics and desktop shortcuts
+- Scheduled daily briefings, history, missed-briefing recovery and on-demand summaries
+- Proactive system, development and productivity monitoring with approval-gated decisions
+- External calendar synchronization (planned)
+
+#### Phase 5.3 — Advanced Voice Intelligence
+
+- Shared microphone capture, automatic calibration, adaptive VAD and device recovery
+- CPU INT8 transcription, technical vocabulary hints and optional incremental previews
+- Centralized speech playback, Windows fallback and wake-free interruption
+- Protected diagnostics, measured listening waveform and Island playback controls
+- Short-term conversational memory, clarification handling and follow-ups after interruption
+- Physical microphone, speaker feedback and audible latency validation (pending)
 
 ### Version 6 — Autonomous Development Agent
 
@@ -879,16 +1217,20 @@ Verify explicit storage and recall, restart JARVIS and repeat recall, then verif
 - Internet retrieval depends on external search providers.
 - DDGS search providers may return empty results.
 - Groq API rate limits can affect response times.
-- Speech recognition accuracy depends on microphone quality.
+- Microphone quality, fan noise and speaker bleed affect speech detection. A headset can improve reliability.
+- Playback-aware filtering suppresses matching phrases found in the response. It does not perform acoustic echo cancellation and can suppress a genuine request.
+- The stop detector requires an English Windows recognizer and a brief pause. The synthetic benchmark does not guarantee a sub-500 ms response on hardware.
+- Whisper previews use bounded windows and may be incomplete. High CPU use or slow inference can suppress previews.
+- General follow-ups depend on model interpretation. Requests involving a tool or a private response can clear the discussion context.
 - Some developer tools require explicit approval.
 - Codebase analysis uses bounded source-file scanning.
 - Tool routing and codebase integration are undergoing regression testing.
-- Keep the scheduler running for on-time reminders. Missed reminders can be recovered on restart.
+- Keep the backend running for scheduled reminders and briefings. Missed items can be recovered on restart.
 - Automatic conversation recording and historical-session recall are not fully integrated.
 - Semantic indexes may become stale after source-code changes.
 - Local embeddings and speech models can increase RAM usage.
 - Autonomous code editing and multi-agent orchestration remain planned.
-- The assistant is not fully offline: Groq, Edge TTS and live information services require connectivity.
+- Groq, Edge TTS and live information services require connectivity. Windows speech synthesis provides offline playback when available.
 
 ---
 
@@ -899,12 +1241,16 @@ JARVIS is designed primarily for personal desktop use.
 - API credentials must be stored securely in `.env`.
 - Sensitive files should never be committed to GitHub. Exclude `.env`, `storage/`, `vector_db/`, `logs/` and local environments from version control.
 - Local operations are subject to approval requirements.
-- Ordinary conversation context and approved source-code/tool results may be transmitted to Groq.
+- Wake detection, microphone transcription and stop recognition run locally. The voice pipeline does not send microphone audio to Groq or save raw recordings by default.
+- Finalized requests, eligible recent conversation and approved source-code or tool results may be transmitted to Groq. Voice context expires with the session and is separate from optional saved-memory injection.
+- Edge TTS sends spoken response text to an external online service. This can include notification content. Replies explicitly marked private use Windows speech synthesis.
+- Voice diagnostics can contain sensitive text. Keep the local access key private and avoid sharing unredacted snapshots.
+- Proactive monitoring can inspect the foreground application and project. Screenshot capture, keystroke capture, window-title storage and usage tracking are disabled in the current configuration.
 - Explicit local memory commands and approved memory results are designed to remain outside Groq conversation history.
 - Automatic memory context transmission requires both external-context settings to be enabled.
 - SQLite databases and vector indexes are local but are not encrypted by default.
 - Memory deletion does not guarantee removal from backups, logs or other copies.
-- Approval endpoints are not authenticated; localhost binding alone is not a complete security boundary.
+- The general chat, HUD and approval interfaces do not share the protected APIs’ key requirement. Keep the backend on loopback and restrict access to the Windows account.
 - Internet queries are transmitted to external search providers.
 - Credential filtering is best-effort and does not guarantee complete secret detection.
 - The local backend should not be exposed publicly without authentication and additional security controls.
@@ -913,9 +1259,9 @@ JARVIS is designed primarily for personal desktop use.
 
 ## 🎯 Project Vision
 
-The long-term objective of J.A.R.V.I.S. is to evolve beyond a conventional voice assistant into a context-aware, proactive and intelligent personal development companion.
+J.A.R.V.I.S. brings voice interaction, project knowledge, persistent memory and daily planning into one desktop assistant. The goal is to make it easier to move between a technical discussion, a development task and a reminder without losing the thread of the conversation.
 
-The envisioned system will combine persistent memory, semantic codebase understanding, autonomous software engineering, multi-agent collaboration and real-time environmental awareness within a unified desktop experience.
+Future work includes more reliable acoustic interruption, external calendar integration and approval-controlled development automation.
 
 ---
 
@@ -934,7 +1280,8 @@ Software Developer | AI/ML Enthusiast | Full-Stack Developer
 - FastAPI
 - OpenWakeWord
 - Faster Whisper
-- Microsoft Edge TTS
+- Microsoft Edge TTS and Windows System.Speech
+- Python.NET, SoundDevice and pygame-ce
 - Open-Meteo
 - PySide6
 - Sentence Transformers

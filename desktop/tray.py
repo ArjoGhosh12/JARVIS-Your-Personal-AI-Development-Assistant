@@ -1,5 +1,6 @@
 
 import pystray
+from desktop.productivity import open_productivity
 
 from PIL import Image
 from pathlib import Path
@@ -40,6 +41,7 @@ class JarvisTray:
                     self.hide
                 ),
 
+                pystray.MenuItem("Productivity", lambda: open_productivity()),
                 pystray.Menu.SEPARATOR,
 
                 pystray.MenuItem(

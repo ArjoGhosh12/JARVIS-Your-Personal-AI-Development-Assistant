@@ -15,6 +15,7 @@ def handle_live_command(text):
     command = " ".join(command.split())
 
     time_patterns = [
+        r"what time is it in (.+)",
         r"(?:what is|what's) (?:the )?"
         r"(?:current )?(?:local )?time in (.+)",
 

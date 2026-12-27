@@ -1,0 +1,96 @@
+{
+    "enabled": true,
+
+    "audio": {
+        "sample_rate": 16000,
+        "channels": 1,
+        "input_device": null,
+        "automatic_calibration": true,
+        "calibration_seconds": 3,
+        "pre_buffer_seconds": 0.5,
+        "noise_reduction": false
+    },
+
+    "wake_word": {
+        "enabled": true,
+        "phrase": "Hey Jarvis",
+        "model": "hey_jarvis",
+        "confidence_threshold": 0.4,
+        "cooldown_seconds": 2
+    },
+
+    "vad": {
+        "enabled": true,
+        "adaptive_threshold": true,
+        "speech_timeout_seconds": 15,
+        "silence_duration_seconds": 2,
+        "maximum_recording_seconds": 45
+    },
+
+    "speech_recognition": {
+        "engine": "faster_whisper",
+        "model": "small",
+        "device": "cpu",
+        "compute_type": "int8",
+        "cpu_threads": 4,
+        "beam_size": 5,
+        "language": "en",
+        "mode": "balanced",
+        "streaming_preview": false,
+        "contextual_vocabulary": true
+    },
+
+    "conversation": {
+        "continuous_mode": true,
+        "follow_up_timeout_seconds": 20,
+        "maximum_context_turns": 6,
+        "automatic_standby": true
+    },
+
+    "speech": {
+        "engine": "edge_tts",
+        "voice": "en-GB-RyanNeural",
+        "rate": "+5%",
+        "pitch": "-8Hz",
+        "volume": "+0%",
+        "interruptible": true,
+        "offline_fallback": true
+    },
+
+    "barge_in": {
+        "enabled": true,
+        "require_wake_word": false,
+        "listen_during_playback": true,
+        "minimum_speech_duration_ms": 200,
+        "detection_window_ms": 1000,
+        "cooldown_ms": 750,
+        "interrupt_on_any_speech": false,
+        "stop_phrases": [
+            "stop",
+            "jarvis stop",
+            "stop speaking",
+            "be quiet",
+            "that's enough",
+            "wait",
+            "hold on",
+            "cancel speech"
+        ],
+        "resume_listening_after_interrupt": true,
+        "spoken_acknowledgement": false,
+        "echo_suppression": true,
+        "minimum_confidence": 0.84,
+        "stop_hotkey": ""
+    },
+
+    "telemetry": {
+        "enabled": true,
+        "waveform_enabled": true,
+        "maximum_updates_per_second": 15
+    },
+
+    "privacy": {
+        "store_raw_audio": false,
+        "store_transcripts": false,
+        "cloud_speech_recognition": false
+    }
+}

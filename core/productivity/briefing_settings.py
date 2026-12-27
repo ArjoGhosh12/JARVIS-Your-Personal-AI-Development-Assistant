@@ -69,15 +69,20 @@ def update_settings(changes, db=database.productivity_db):
         data = database.load_productivity_settings()
         config = Settings.model_validate({**data.get("daily_briefing", {}), **changes})
         data["daily_briefing"] = config.model_dump()
-        path = database.CONFIG_PATH
-        f = NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf8")
-        try:
-            with f:
-                json.dump(data, f, indent=4, ensure_ascii=False)
-                f.write("\n")
-                f.flush()
-                os.fsync(f.fileno())
-            os.replace(f.name, path)
-        finally:
-            Path(f.name).unlink(missing_ok=True)
+        save_config(data)
         return config
+
+
+def save_config(data):
+    """Replace the file while the caller holds the shared database writer lock."""
+    path = database.CONFIG_PATH
+    f = NamedTemporaryFile(dir=path.parent, delete=False, mode="w", encoding="utf8")
+    try:
+        with f:
+            json.dump(data, f, indent=4, ensure_ascii=False)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(f.name, path)
+    finally:
+        Path(f.name).unlink(missing_ok=True)

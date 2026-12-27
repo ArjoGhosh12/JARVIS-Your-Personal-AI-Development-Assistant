@@ -135,7 +135,9 @@ class TaskReminderManager:
                     (task_id, minutes_before)
                 ).fetchone()
 
-                if existing:
+                if existing and existing["status"] in ("cancelled", "delivered", "completed", "failed"):
+                    connection.execute("DELETE FROM task_reminders WHERE reminder_id=?", (existing["id"],))
+                elif existing:
 
                     return {
                         "success": False,
@@ -267,6 +269,30 @@ class TaskReminderManager:
     # ======================================================
     # LIST TASK REMINDERS
     # ======================================================
+
+    def sync_pending(self, conn, task_id, move):
+        task = conn.execute("SELECT * FROM tasks WHERE id=?", (task_id,)).fetchone()
+        now = utc_now()
+        config = self.settings["reminders"]
+        for row in conn.execute("""
+            SELECT r.*, tr.minutes_before FROM reminders r JOIN task_reminders tr
+            ON tr.reminder_id=r.id WHERE tr.task_id=? AND r.status='pending'
+        """, (task_id,)):
+            if not task["due_at"]:
+                conn.execute("UPDATE reminders SET status='cancelled', updated_at=? WHERE id=?", (now, row["id"]))
+                continue
+            stamp = row["scheduled_at"]
+            if move:
+                stamp = (datetime.fromisoformat(task["due_at"]) -
+                         timedelta(minutes=row["minutes_before"])).isoformat(timespec="microseconds")
+                if stamp <= now:
+                    raise ValueError("Cancel the linked reminder first or choose a later deadline.")
+                conn.execute("UPDATE reminders SET delivery_attempts=0,last_attempt_at=NULL WHERE id=?",
+                             (row["id"],))
+            conn.execute("""UPDATE reminders SET scheduled_at=?,title=?,description=?,priority=?,updated_at=?
+                            WHERE id=?""", (stamp, ("Task deadline: " + task["title"])[:config["maximum_title_characters"]],
+                            f"Project: {task['project'] or 'General'}. Deadline is approaching."[:config["maximum_description_characters"]],
+                            task["priority"], now, row["id"]))
 
     def list_task_reminders(self, task_id):
 

@@ -4,6 +4,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from core.productivity.notification_client import NotificationClient
+from desktop.productivity import open_productivity
 import math
 import webbrowser
 import subprocess
@@ -42,6 +43,9 @@ from PySide6.QtNetwork import (
 BASE_URL = "http://127.0.0.1:8765"
 
 COLORS = {
+    "SPEECH DETECTED": "#29f4b4",
+    "INTERRUPTED": "#ffad69",
+    "MICROPHONE UNAVAILABLE": "#ff707a",
     "INITIALIZING": "#a78bfa",
     "STANDBY": "#56e6ff",
     "LISTENING": "#35ff9e",
@@ -54,6 +58,9 @@ COLORS = {
 }
 
 SIZES = {
+    "SPEECH DETECTED": (400, 145),
+    "INTERRUPTED": (320, 120),
+    "MICROPHONE UNAVAILABLE": (390, 125),
     "INITIALIZING": (300, 110),
     "STANDBY": (190, 38),
     "LISTENING": (360, 125),
@@ -115,7 +122,15 @@ class ReminderCard(QWidget):
         self.item = item
         briefing = item and item.get("type") == "daily_briefing"
         self.ack.setText("Dismiss" if briefing else "Acknowledge")
-        if briefing:
+        if item and item.get("type") == "proactive":
+            self.header.setText("INTELLIGENCE")
+            self.title.setText(item["title"])
+            self.detail.setPlainText(item["message"])
+            self.ack.setText("Dismiss")
+            self.snooze.setText("Review")
+            self.ack.setEnabled(True)
+            self.snooze.setEnabled(True)
+        elif briefing:
             if not previous or previous["notification_id"] != item["notification_id"]:
                 self.expanded = False
             self.header.setText("DAILY BRIEFING")
@@ -141,10 +156,15 @@ class ReminderCard(QWidget):
             self.island.fit_content()
 
     def choose(self, action):
+        if action == "snooze" and self.item.get("type") == "proactive":
+            self.worker.submit(open_productivity, "intelligence")
+            return
         if action == "snooze" and self.item.get("type") == "daily_briefing":
             self.expanded = not self.expanded
             self.display(self.item)
             return
+        if self.item.get("type") == "proactive":
+            self.detail.setPlainText("Dismiss alert? Ctrl + Shift + Y to approve, Ctrl + Shift + N to reject.")
         self.ack.setEnabled(False)
         self.snooze.setEnabled(False)
         self.action = (self.item, action)
@@ -234,6 +254,19 @@ class DynamicIsland(QWidget):
 
         self.resize(190, 38)
         self.card = ReminderCard(self)
+        self.voice = {}
+        self.stopping_token = None
+        self.voice_pending = False
+        self.voice_network = QNetworkAccessManager(self)
+        self.voice_network.finished.connect(self.voice_response)
+        self.stop_button = QPushButton("Stop speaking", self)
+        self.stop_button.setGeometry(145, 5, 118, 28)
+        self.stop_button.setStyleSheet("background:#183744;color:#90edff;border-radius:12px")
+        self.stop_button.hide()
+        self.stop_button.clicked.connect(self.stop_voice)
+        self.voice_timer = QTimer(self)
+        self.voice_timer.timeout.connect(self.fetch_voice)
+        self.voice_timer.start(160)
 
         # Smooth expansion animation
 
@@ -542,7 +575,11 @@ class DynamicIsland(QWidget):
 
             amplitude = 3
 
-            if active:
+            if self.status in ("LISTENING", "SPEECH DETECTED"):
+                samples = self.voice.get("waveform", [])
+                index = i - bars + len(samples)
+                amplitude = 1 + min(16, samples[index]*350) if index >= 0 else 1
+            elif active:
 
                 envelope = math.sin(
                     math.pi * i / (bars - 1)
@@ -573,7 +610,18 @@ class DynamicIsland(QWidget):
 
         text = self.message
 
-        if self.status == "SPEAKING":
+        if self.voice:
+            text = self.voice.get("message", "")
+            if self.status == "SPEECH DETECTED":
+                draft = self.voice.get("preview")
+                text = "Preview - " + draft if draft else "Speech detected"
+            elif self.status == "THINKING":
+                text = "Heard - " + self.voice.get("final", "")
+            elif self.status == "SPEAKING":
+                text = self.voice.get("playback", "") + " | " + text
+                if self.voice.get("final"):
+                    text = "Heard - " + self.voice["final"][:70] + "\n" + text
+        elif self.status == "SPEAKING":
 
             text = (
                 self.assistant_text
@@ -622,6 +670,52 @@ class DynamicIsland(QWidget):
     # BACKEND SYNCHRONIZATION
     # ==========================================
 
+    def voice_request(self, path):
+        request = QNetworkRequest(QUrl(BASE_URL + "/api/voice/" + path))
+        request.setTransferTimeout(1200)
+        request.setAttribute(QNetworkRequest.Attribute.RedirectPolicyAttribute,
+                             QNetworkRequest.RedirectPolicy.ManualRedirectPolicy)
+        key = self.card.client.session.headers.get("X-Memory-Key", "")
+        request.setRawHeader(b"X-Memory-Key", key.encode())
+        return request
+
+    def fetch_voice(self):
+        if not self.voice_pending and "X-Memory-Key" in self.card.client.session.headers:
+            self.voice_pending = True
+            self.voice_network.get(self.voice_request("diagnostics"))
+
+    def stop_voice(self):
+        token = self.voice.get("play_id")
+        if token and token != self.stopping_token:
+            self.stopping_token = token
+            self.stop_button.setEnabled(False)
+            self.stop_button.setText("Stopping...")
+            self.voice_network.post(self.voice_request("stop/" + token), b"")
+
+    def voice_response(self, reply):
+        reply.deleteLater()
+        if not reply.url().path().endswith("/diagnostics"):
+            if reply.error() != QNetworkReply.NetworkError.NoError:
+                self.stopping_token = None
+                self.stop_button.setEnabled(True)
+                self.stop_button.setText("Stop speaking")
+            return
+        self.voice_pending = False
+        self.voice = {}
+        if reply.error() == QNetworkReply.NetworkError.NoError:
+            try:
+                self.voice = json.loads(bytes(reply.readAll()))
+            except ValueError:
+                pass
+        token = self.voice.get("play_id")
+        if token != self.stopping_token:
+            self.stopping_token = None
+            self.stop_button.setEnabled(True)
+            self.stop_button.setText("Stop speaking")
+        self.stop_button.setVisible(bool(token))
+        if self.voice:
+            self.set_status(self.voice["state"])
+
     def fetch_state(self):
 
         if self.request_pending:
@@ -642,6 +736,8 @@ class DynamicIsland(QWidget):
         self.request_pending = False
 
         try:
+            if self.voice:
+                return
 
             if reply.error() != (
                 QNetworkReply.NetworkError.NoError
@@ -749,6 +845,10 @@ class DynamicIsland(QWidget):
         menu.addAction(
             "Open Dashboard",
             lambda: subprocess.Popen(["wscript.exe", str(Path(__file__).resolve().parent.parent / "launch_jarvis.vbs")])
+        )
+
+        menu.addAction(
+            "Productivity", lambda: open_productivity()
         )
 
         menu.addAction(

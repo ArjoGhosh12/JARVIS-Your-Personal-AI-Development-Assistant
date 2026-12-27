@@ -101,12 +101,26 @@ class NotificationDeliveryManager:
             AND (d.state='displayed' OR (d.state='claimed' AND d.expires>?)) LIMIT 1
         """, (now,)).fetchone()
 
+    @staticmethod
+    def _now():
+        return utc_now()
+
+    def _claimed(self, conn, nid):
+        pass
+
+    def _receipt(self, conn, args):
+        return conn.execute("""
+            SELECT d.*,q.reminder_id,q.status FROM notification_delivery d
+            JOIN notification_queue q ON q.id=d.notification_id
+            WHERE notification_id=? AND channel=? AND owner=? AND token=?
+        """, args).fetchone()
+
     def active(self, channel):
         self.initialize()
         if not self.enabled(channel):
             return None
         with self.db.transaction() as conn:
-            now = utc_now()
+            now = self._now()
             row = self._visible(conn, now) if channel == "visual" else None
             row = row or self._next(conn, channel, now)
             return self._status(conn, row["id"], now) if row else None
@@ -116,7 +130,7 @@ class NotificationDeliveryManager:
         if not self.enabled(channel):
             return None
         with self.db.transaction(write=True) as conn:
-            now = utc_now()
+            now = self._now()
             if channel == "visual" and self._visible(conn, now):
                 return None
             row = self._next(conn, channel, now)
@@ -133,6 +147,7 @@ class NotificationDeliveryManager:
                 state='claimed', attempts=attempts+1, owner=excluded.owner,
                 token=excluded.token, expires=excluded.expires, retry_at=NULL
             """, (nid, channel, owner, token, expires))
+            self._claimed(conn, nid)
             return dict(self._status(conn, nid, now), token=token)
 
     @staticmethod
@@ -142,12 +157,8 @@ class NotificationDeliveryManager:
     def report(self, nid, channel, owner, token, success):
         self.initialize()
         with self.db.transaction(write=True) as conn:
-            now = utc_now()
-            row = conn.execute("""
-                SELECT d.*,q.reminder_id,q.status FROM notification_delivery d
-                JOIN notification_queue q ON q.id=d.notification_id
-                WHERE notification_id=? AND channel=? AND owner=? AND token=?
-            """, (nid, channel, owner, token)).fetchone()
+            now = self._now()
+            row = self._receipt(conn, (nid, channel, owner, token))
             if not row:
                 return False
             state = "announced" if channel == "voice" else "displayed"

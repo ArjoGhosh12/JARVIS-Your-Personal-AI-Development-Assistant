@@ -1,10 +1,5 @@
-
-import time
-import queue
-import numpy as np
-import sounddevice as sd
-
-from collections import deque
+from voice.advanced.audio_stream import AudioStream
+from voice.advanced.voice_activity_detector import record
 
 
 class AudioRecorder:
@@ -24,84 +19,15 @@ class AudioRecorder:
         self.speech_timeout = speech_timeout
         self.block_size = 1024
 
-    def record(self):
-
-        audio_queue = queue.Queue()
-        frames = []
-
-        pre_buffer = deque(
-            maxlen=int(
-                0.5 * self.sample_rate / self.block_size
-            )
-        )
-
-        speech_started = False
-        last_speech = None
-        speech_start_time = None
-
-        def callback(indata, frames, time_info, status):
-            audio_queue.put(indata.copy())
-
-        print("Listening for your command...")
-
-        with sd.InputStream(
-            samplerate=self.sample_rate,
-            channels=1,
-            dtype="float32",
-            blocksize=self.block_size,
-            callback=callback
-        ):
-
-            start_time = time.monotonic()
-
-            while True:
-
-                now = time.monotonic()
-
-                if not speech_started:
-                    if now - start_time > self.speech_timeout:
-                        print("No speech detected.")
-                        break
-
-                elif now - speech_start_time > self.max_duration:
-                    break
-
-                try:
-                    block = audio_queue.get(timeout=0.2)
-                except queue.Empty:
-                    continue
-
-                volume = np.sqrt(np.mean(block ** 2))
-
-                if not speech_started:
-
-                    pre_buffer.append(block)
-
-                    if volume > self.threshold:
-
-                        speech_started = True
-                        speech_start_time = now
-                        last_speech = now
-
-                        frames.extend(pre_buffer)
-
-                        print("Speech detected...")
-
-                else:
-
-                    frames.append(block)
-
-                    if volume > self.threshold:
-                        last_speech = now
-
-                    elif now - last_speech >= self.silence_duration:
-                        print("Speech completed.")
-                        break
-
-        if not speech_started or not frames:
-            return None
-
-        return np.concatenate(frames).flatten()
+    def record(self, source=None, preview=None, preroll=.5):
+        owned = source is None
+        source = source or AudioStream()
+        try:
+            return record(source, self.speech_timeout, self.silence_duration,
+                          self.max_duration, preroll, preview, self.threshold)
+        finally:
+            if owned:
+                source.close()
 
 
 if __name__ == "__main__":

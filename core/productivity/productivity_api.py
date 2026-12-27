@@ -3,6 +3,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from hud.state import hud_state
 from .notification_delivery import delivery
+from core.proactive.proactive_scheduler import scheduler as proactive
 from .briefing_history import BriefingHistory
 from .briefing_settings import settings as briefing_settings
 from datetime import datetime
@@ -199,6 +200,10 @@ def get_notifications():
 @router.post("/notifications/{notification_id}/acknowledge")
 def acknowledge_notification(notification_id: str):
 
+    if notification_id.startswith("intel-"):
+        if not proactive.ready or not proactive.authorize("dismiss", {"nid": notification_id}):
+            raise HTTPException(409,"Recommendation no longer active.")
+        return {"success":True}
     if notification_id.startswith("brief-"):
         return {"success": bool(BriefingHistory(delivery.db).dismiss(notification_id))}
     return validate_result(
@@ -256,6 +261,22 @@ def next_notification(channel, owner=None):
     item = delivery.claim(channel, owner) if owner else delivery.active(channel)
     if item or not delivery.enabled(channel):
         return item
+    if channel == "voice" and hud_state.notification_snapshot(None)["status"] not in ("STANDBY", "OFFLINE"):
+        return None
+    item = next_briefing(channel, owner)
+    if item or not proactive.ready:
+        return item
+    try:
+        alerts = proactive.alerts
+        result = alerts.claim(channel, owner) if owner else alerts.active(channel)
+        proactive.errors.pop("delivery", None)
+        return result
+    except Exception as exc:
+        proactive.errors["delivery"] = type(exc).__name__
+        return None
+
+
+def next_briefing(channel, owner):
     try:
         config = briefing_settings()
     except ValueError:
@@ -282,7 +303,9 @@ def claim_notification(body: Claim):
 @router.post("/notifications/{notification_id}/delivery/{outcome}")
 def report_notification(notification_id: str, body: Receipt, outcome: Literal["success", "failure"]):
     args = (notification_id, body.channel, body.owner, body.token, outcome == "success")
-    if notification_id.startswith("brief-"):
+    if notification_id.startswith("intel-"):
+        accepted = proactive.ready and proactive.alerts.report(*args)
+    elif notification_id.startswith("brief-"):
         accepted = BriefingHistory(delivery.db).report(datetime.now().astimezone(), *args)
     else:
         accepted = delivery.report(*args)
@@ -294,6 +317,10 @@ def report_notification(notification_id: str, body: Receipt, outcome: Literal["s
 @router.post("/notifications/{notification_id}/snooze")
 def snooze_notification(notification_id: str, minutes: int | None = Query(None, ge=1, le=1440),
                         scheduled_at: str | None = None):
+    if notification_id.startswith("intel-"):
+        if not proactive.ready or not proactive.authorize("snooze", {"nid": notification_id}):
+            raise HTTPException(409,"Recommendation no longer active.")
+        return {"success":True}
     if not delivery.snooze(notification_id, minutes, scheduled_at):
         raise HTTPException(409, "Notification no longer active.")
     return {"success": True}
@@ -301,7 +328,10 @@ def snooze_notification(notification_id: str, minutes: int | None = Query(None, 
 
 @router.get("/notifications/{notification_id}/status")
 def notification_status(notification_id: str):
-    item = delivery.status(notification_id)
+    if notification_id.startswith("intel-") and proactive.ready:
+        item = proactive.alerts.status(notification_id)
+    else:
+        item = delivery.status(notification_id)
     if not item:
         raise HTTPException(404, "Unknown notification.")
     return item

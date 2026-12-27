@@ -31,12 +31,13 @@ class NotificationClient:
     def _request(self, method, path, **kwargs):
         # Only receipts are safe to resubmit immediately with the same lease.
         attempts = 3 if "/delivery/" in path else 1
+        wait = 40 if path.startswith("/intel-") and path.endswith(("/acknowledge", "/snooze")) else 1.2
         with self.lock:
             for attempt in range(attempts):
                 if self.closed.is_set() or "X-Memory-Key" not in self.session.headers:
                     return None
                 try:
-                    response = self.session.request(method, self.url + path, timeout=(0.4, 1.2),
+                    response = self.session.request(method, self.url + path, timeout=(0.4, wait),
                                                     allow_redirects=False, **kwargs)
                     if response.status_code == 200:
                         return response.json()
@@ -100,7 +101,7 @@ class StandbyAnnouncements:
         if not item:
             return
         try:
-            if item.get("type") == "daily_briefing":
+            if item.get("type") in ("daily_briefing","proactive"):
                 success = self.speak(item["spoken"])
             else:
                 success = self.speak("Sir, this is your scheduled reminder to " + item["title"] + ".")
