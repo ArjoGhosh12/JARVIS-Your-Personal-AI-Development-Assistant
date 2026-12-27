@@ -100,7 +100,10 @@ class StandbyAnnouncements:
         if not item:
             return
         try:
-            success = self.speak("Sir, this is your scheduled reminder to " + item["title"] + ".")
+            if item.get("type") == "daily_briefing":
+                success = self.speak(item["spoken"])
+            else:
+                success = self.speak("Sir, this is your scheduled reminder to " + item["title"] + ".")
         except Exception:
             success = False
         self.client.report(item, bool(success))

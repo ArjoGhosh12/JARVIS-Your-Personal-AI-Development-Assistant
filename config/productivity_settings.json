@@ -88,12 +88,35 @@
     },
 
     "daily_briefing": {
-        "enabled": false,
+        "enabled": true,
         "time": "08:00",
+        "timezone": "Asia/Kolkata",
+        "announce_on_startup": true,
+        "announce_once_per_day": true,
+        "manual_counts_as_daily": false,
+        "recover_missed_briefing": true,
+        "startup_grace_period_seconds": 30,
+        "poll_interval_seconds": 30,
         "include_weather": true,
         "include_news": true,
         "include_tasks": true,
         "include_reminders": true,
-        "include_system_status": true
+        "include_system_status": true,
+        "include_project_status": true,
+        "maximum_news_items": 5,
+        "maximum_spoken_tasks": 3,
+        "maximum_spoken_reminders": 3,
+        "maximum_spoken_words": 150,
+        "weather_location": "Jatani, Odisha, India",
+        "news_topics": [
+            "Artificial Intelligence",
+            "Machine Learning",
+            "Software Engineering",
+            "GPU Computing",
+            "Indian Technology"
+        ],
+        "history_retention_days": 30,
+        "voice_enabled": true,
+        "dynamic_island_enabled": true
     }
 }

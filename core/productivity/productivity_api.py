@@ -3,6 +3,10 @@ from typing import Literal
 from pydantic import BaseModel, Field
 from hud.state import hud_state
 from .notification_delivery import delivery
+from .briefing_history import BriefingHistory
+from .briefing_settings import settings as briefing_settings
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 from fastapi import (
     APIRouter,
@@ -195,6 +199,8 @@ def get_notifications():
 @router.post("/notifications/{notification_id}/acknowledge")
 def acknowledge_notification(notification_id: str):
 
+    if notification_id.startswith("brief-"):
+        return {"success": bool(BriefingHistory(delivery.db).dismiss(notification_id))}
     return validate_result(
         notification_manager.acknowledge(
             notification_id
@@ -246,20 +252,41 @@ class Receipt(Claim):
     token: str = Field(min_length=32, max_length=32)
 
 
+def next_notification(channel, owner=None):
+    item = delivery.claim(channel, owner) if owner else delivery.active(channel)
+    if item or not delivery.enabled(channel):
+        return item
+    try:
+        config = briefing_settings()
+    except ValueError:
+        return None
+    if channel == "voice":
+        if not config.voice_enabled or hud_state.notification_snapshot(None)["status"] not in ("STANDBY", "OFFLINE"):
+            return None
+    elif not config.dynamic_island_enabled:
+        return None
+    return BriefingHistory(delivery.db).notification(
+        datetime.now(ZoneInfo(config.timezone)), channel, owner, config.enabled)
+
+
 @router.get("/notifications/active")
 def active_notification(channel: Channel = "visual"):
-    return hud_state.notification_snapshot(delivery.active(channel))
+    return hud_state.notification_snapshot(next_notification(channel))
 
 
 @router.post("/notifications/claim")
 def claim_notification(body: Claim):
-    return {"notification": delivery.claim(body.channel, body.owner)}
+    return {"notification": next_notification(body.channel, body.owner)}
 
 
 @router.post("/notifications/{notification_id}/delivery/{outcome}")
 def report_notification(notification_id: str, body: Receipt, outcome: Literal["success", "failure"]):
-    if not delivery.report(notification_id, body.channel, body.owner, body.token,
-                           outcome == "success"):
+    args = (notification_id, body.channel, body.owner, body.token, outcome == "success")
+    if notification_id.startswith("brief-"):
+        accepted = BriefingHistory(delivery.db).report(datetime.now().astimezone(), *args)
+    else:
+        accepted = delivery.report(*args)
+    if not accepted:
         raise HTTPException(409, "Claim expired or superseded.")
     return {"success": True}
 

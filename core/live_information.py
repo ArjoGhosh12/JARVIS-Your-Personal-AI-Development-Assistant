@@ -56,10 +56,12 @@ def get_location(city):
     if not city:
         raise ValueError("Please specify a city.")
 
+    # Resolve comma-qualified locations without silently selecting another region.
+    name, *qualifiers = [part.strip() for part in city.split(",")]
     response = requests.get(
         GEOCODING_URL,
         params={
-            "name": city,
+            "name": name,
             "count": 5,
             "language": "en",
             "format": "json"
@@ -71,6 +73,11 @@ def get_location(city):
 
     results = response.json().get("results", [])
 
+    if qualifiers:
+        results = [row for row in results if all(
+            q.casefold() in {str(row.get(field, "")).casefold()
+                            for field in ("admin1", "admin2", "country", "country_code")}
+            for q in qualifiers if q)]
     if not results:
         raise ValueError(
             f"Could not find the location {city}."

@@ -14,7 +14,7 @@ CONFIG_PATH = (
     BASE_DIR / "config" / "productivity_settings.json"
 )
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 
 def load_productivity_settings():
@@ -143,7 +143,28 @@ CREATE INDEX IF NOT EXISTS idx_notifications_reminder
 ON notification_history(reminder_id);
 
 
-PRAGMA user_version = 1;
+CREATE TABLE IF NOT EXISTS briefings (
+    id TEXT PRIMARY KEY, local_date TEXT NOT NULL, created REAL NOT NULL,
+    generated_at TEXT NOT NULL, content TEXT NOT NULL, spoken TEXT NOT NULL,
+    trigger TEXT NOT NULL CHECK(trigger IN ('manual','scheduled','startup')), error TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS automatic_briefing_day
+ON briefings(local_date) WHERE trigger!='manual';
+
+CREATE TABLE IF NOT EXISTS briefing_schedule (
+    day TEXT PRIMARY KEY, token TEXT NOT NULL, state TEXT NOT NULL,
+    attempts INTEGER NOT NULL, retry_at REAL NOT NULL, trigger TEXT NOT NULL, error TEXT
+);
+
+CREATE TABLE IF NOT EXISTS briefing_delivery (
+    briefing_id TEXT REFERENCES briefings(id) ON DELETE CASCADE,
+    channel TEXT NOT NULL, state TEXT NOT NULL DEFAULT 'queued',
+    attempts INTEGER NOT NULL DEFAULT 0, available REAL NOT NULL DEFAULT 0,
+    owner TEXT, token TEXT, delivered_at TEXT, error TEXT,
+    PRIMARY KEY(briefing_id,channel)
+);
+
+PRAGMA user_version = 2;
 
 """
 

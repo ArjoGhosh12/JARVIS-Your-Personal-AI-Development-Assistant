@@ -1,5 +1,9 @@
 
+import os
+from pathlib import Path
+
 import requests
+from dotenv import dotenv_values
 
 
 class JarvisAssistant:
@@ -9,6 +13,9 @@ class JarvisAssistant:
         self.base_url = "http://127.0.0.1:8765"
 
         self.session = requests.Session()
+        self.session.trust_env = False
+        self.memory_key = os.getenv("JARVIS_MEMORY_KEY") or dotenv_values(
+            Path(__file__).resolve().parents[1] / ".env").get("JARVIS_MEMORY_KEY")
 
     def ask(self, command):
 
@@ -17,6 +24,8 @@ class JarvisAssistant:
             response = self.session.post(
 
                 f"{self.base_url}/chat",
+                headers={"X-Memory-Key": self.memory_key} if self.memory_key else {},
+                allow_redirects=False,
 
                 json={
                     "text": command

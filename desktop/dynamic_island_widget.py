@@ -113,7 +113,20 @@ class ReminderCard(QWidget):
     def display(self, item):
         previous = self.item
         self.item = item
-        if item:
+        briefing = item and item.get("type") == "daily_briefing"
+        self.ack.setText("Dismiss" if briefing else "Acknowledge")
+        if briefing:
+            if not previous or previous["notification_id"] != item["notification_id"]:
+                self.expanded = False
+            self.header.setText("DAILY BRIEFING")
+            self.title.setText(item["title"])
+            content = item["detail" if self.expanded else "message"]
+            if self.detail.toPlainText() != content:
+                self.detail.setPlainText(content)
+            self.snooze.setText("Back" if self.expanded else "Open Briefing")
+            self.ack.setEnabled(True)
+            self.snooze.setEnabled(True)
+        elif item:
             when = datetime.fromisoformat(item["scheduled_at"]).astimezone()
             self.header.setText(f"\u23f0  REMINDER   {item['priority'].upper()}   {when:%d %b  %I:%M %p}")
             self.title.setText(self.title.fontMetrics().elidedText(
@@ -128,6 +141,10 @@ class ReminderCard(QWidget):
             self.island.fit_content()
 
     def choose(self, action):
+        if action == "snooze" and self.item.get("type") == "daily_briefing":
+            self.expanded = not self.expanded
+            self.display(self.item)
+            return
         self.ack.setEnabled(False)
         self.snooze.setEnabled(False)
         self.action = (self.item, action)

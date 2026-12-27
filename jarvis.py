@@ -54,7 +54,7 @@ import psutil
 import pyautogui
 import uvicorn
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, Depends
+from fastapi import Request, FastAPI, WebSocket, WebSocketDisconnect, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
@@ -91,6 +91,10 @@ from core.memory.memory_context_builder import memory_context_builder
 from core.memory.memory_scheduler import memory_scheduler
 from core.memory.database import load_memory_settings
 from core.memory.memory_maintenance import memory_maintenance
+
+from core.productivity.briefing_api import router as briefing_router
+from core.productivity.briefing_commands import match_command, handle_briefing_command
+from core.productivity.briefing_scheduler import scheduler as briefing_scheduler
 
 from core.productivity.productivity_tools import (
     PRODUCTIVITY_TOOLS,
@@ -1059,6 +1063,7 @@ app = FastAPI(
 
 app.include_router(memory_router)
 app.include_router(productivity_router)
+app.include_router(briefing_router)
 
 MEMORY_STATIC_DIR = HERE / "static" / "memory"
 
@@ -1302,7 +1307,7 @@ def local_command(text):
     return None
 
 @app.post("/chat")
-def chat(request: Chat):
+def chat(request: Chat, http_request: Request):
 
     with agent_lock:
 
@@ -1327,6 +1332,16 @@ def chat(request: Chat):
             }
 
      
+        if match_command(text):
+            verify_memory_access(http_request, http_request.headers.get("X-Memory-Key"))
+            try:
+                cfg = load_productivity_settings()
+                if not (cfg["enabled"] and cfg["integration"]["enabled"] and cfg["integration"]["local_commands"]):
+                    return {"reply": "Local productivity commands are disabled, sir."}
+                return {"reply": handle_briefing_command(text)}
+            except Exception:
+                return {"reply": "I couldn't complete your briefing request, sir."}
+
         # Local memory commands never enter the external LLM history.
         try:
             memory_reply = handle_memory_command(text)
@@ -1914,6 +1929,7 @@ def start_productivity_engine():
     ):
         return
 
+    briefing_scheduler.start()
     result = reminder_scheduler.start()
 
     if result["success"]:
@@ -1933,6 +1949,7 @@ def start_productivity_engine():
 @app.on_event("shutdown")
 def stop_productivity_engine():
 
+    briefing_scheduler.stop()
     result = reminder_scheduler.stop()
 
     print(
