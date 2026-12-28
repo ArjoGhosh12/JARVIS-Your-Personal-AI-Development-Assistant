@@ -46,7 +46,21 @@ async def publish(item: Snapshot):
     latest = item.model_dump()
     expires = monotonic()+3
     asyncio.get_running_loop().call_later(3, expire_snapshot)
-    return {"stop": bool(stop_id and stop_id == item.play_id)}
+    from core.approval import voice_prompt
+    return {"stop": bool(stop_id and stop_id == item.play_id), "engineering_prompt": voice_prompt()}
+
+
+class VoiceDecision(BaseModel):
+    token: str = Field(min_length=48, max_length=48)
+    phrase: str = Field(max_length=32)
+
+
+@router.post("/engineering-decision")
+def engineering_decision(item: VoiceDecision):
+    from core.approval import submit_voice
+    if not submit_voice(item.token, item.phrase):
+        raise HTTPException(409, "No matching active approval")
+    return {"accepted": True}
 
 
 def expire_snapshot():

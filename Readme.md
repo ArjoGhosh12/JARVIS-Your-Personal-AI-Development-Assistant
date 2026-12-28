@@ -13,7 +13,7 @@ A Windows voice assistant inspired by Iron Man's J.A.R.V.I.S. for software devel
 ![SQLite](https://img.shields.io/badge/SQLite-Persistent_Memory-003B57?logo=sqlite)
 ![ChromaDB](https://img.shields.io/badge/ChromaDB-Codebase_RAG-purple)
 ![Voice](https://img.shields.io/badge/Voice-Local_Recognition-0078D4)
-![Phase](https://img.shields.io/badge/Phase-5.3_Advanced_Voice-8A2BE2)
+![Phase](https://img.shields.io/badge/Phase-6.0_Engineering_Agent-8A2BE2)
 ![Status](https://img.shields.io/badge/Status-Active_Development-yellow)
 
 ---
@@ -22,7 +22,7 @@ A Windows voice assistant inspired by Iron Man's J.A.R.V.I.S. for software devel
 
 J.A.R.V.I.S. combines local speech recognition, a FastAPI backend and Groq for conversational responses. It can inspect software projects, manage development services, answer questions and organize tasks, reminders and daily briefings.
 
-The Dynamic Island shows the current interaction and notification cards. The HUD displays system activity, while separate local dashboards provide access to persistent memory and productivity data.
+The Dynamic Island shows voice activity, notifications and engineering progress. Local dashboards provide access to memory, productivity and [engineering sessions](#engineering-dashboard).
 
 > **Try it:** Say “Hey Jarvis,” wait for the listening indicator and ask “Explain Docker.” Say “Stop” during the reply, then ask “How is it different from Kubernetes?” within the follow-up window.
 
@@ -240,6 +240,13 @@ Memory integration is undergoing end-to-end testing. The local memory dashboard 
 > Internet search reliability is currently being improved.
 > Tavily Search API integration is planned.
 
+### Engineering agent
+
+- Inspect registered projects, review a sample of Git changes and plan work locally.
+- Preview unified diffs and approve edits, test runs and rollback separately.
+- Review test output, recent managed-service errors and suggested checks.
+- Return to saved sessions after restarting JARVIS. Interrupted actions require a fresh decision.
+
 ### 🔐 Security and Approval System
 
 - Explicit approval for sensitive operations.
@@ -361,6 +368,7 @@ JARVIS/
 ├── config/
 │   ├── projects.json
 │   ├── developer_settings.json
+│   ├── engineering_settings.json
 │   ├── project_services.json
 │   ├── productivity_settings.json
 │   ├── proactive_settings.json
@@ -371,6 +379,7 @@ JARVIS/
 ├── core/
 │   ├── assistant.py
 │   ├── approval.py
+│   ├── engineering/         # Planning, approvals, patches, tests and recovery
 │   ├── hud_client.py
 │   ├── project_manager.py
 │   ├── tool_router.py
@@ -484,6 +493,7 @@ JARVIS/
 │   └── state.py
 │
 ├── static/memory/           # Memory dashboard
+├── static/engineering/      # Engineering dashboard
 ├── static/productivity/     # Productivity and Intelligence views
 ├── assets/
 ├── logs/
@@ -496,6 +506,7 @@ JARVIS/
 ├── test_daily_briefing.py
 ├── test_proactive_intelligence.py
 ├── test_advanced_voice.py
+├── test_engineering_agent.py
 ├── test_voice_interruption.py
 ├── test_voice_dialogue.py
 └── Readme.md
@@ -692,6 +703,14 @@ python -m voice.advanced.voice_diagnostics --stop-hotkey ctrl+alt+x
 
 Use `python -m voice.advanced.voice_diagnostics --stop-hotkey off` to disable it. Keep the approval shortcuts free.
 
+### Step 11 — Configure engineering
+
+Check the project names, aliases and absolute paths in `config/projects.json`. The registry key doubles as the display name when `name` is omitted. Use distinct aliases. Install Git for Windows and make sure `git --version` works in the same environment as JARVIS.
+
+Review `config/engineering_settings.json`. The defaults allow one active operation, ten iterations per session, up to ten files per patch and 500 added or removed lines. Existing files must be clean and tracked in a Git worktree. Use UTF-8 source files and existing parent directories.
+
+External engineering generation is disabled by default. Local analysis and manual patches work without sending the project to Groq. To opt in, set `code_generation.allow_external_model` to `true` before starting JARVIS. Review the exact objective, filenames and source contents before authorizing disclosure. Secret filters can miss sensitive values. Applying a generated patch requires another approval.
+
 ---
 
 ## 🚀 Running JARVIS
@@ -738,6 +757,32 @@ Open [Memory Dashboard](http://127.0.0.1:8765/memory) on the same computer and e
 ### Productivity Dashboard
 
 Open [Productivity](http://127.0.0.1:8765/productivity) or [Intelligence](http://127.0.0.1:8765/productivity#intelligence) locally. Use the same `JARVIS_MEMORY_KEY` for protected data. The HUD, desktop tray and Island also provide productivity shortcuts.
+
+### Engineering dashboard
+
+Open [Engineering](http://127.0.0.1:8765/engineering) or choose **Open Engineering Dashboard** from the Dynamic Island menu. Enter your `JARVIS_MEMORY_KEY` on the local page.
+
+1. Select a registered project and describe the expected behaviour. Leave **Editable paths** empty for inspection only. For an edit, enter project-relative paths such as `src/app.py`, one per line, with forward slashes.
+2. Choose **Analyze & plan**. Review the sampled evidence, affected files, risks and test strategy. **Resume analysis** refreshes the sample before editing.
+3. For a local edit, open **Prepare a local patch**. The example below works only if `src/app.py` is in scope and contains exactly one matching line of text.
+
+   ```json
+   {
+     "changes": [
+       {"path": "src/app.py", "before": "MAX_ITEMS = 10", "after": "MAX_ITEMS = 20"}
+     ]
+   }
+   ```
+
+4. Choose **Preview patch** and read the diff. Select **Request voice or keyboard approval** to start the [approval prompt](#-approval-mechanism). A proposal expires after five minutes. A changed target requires a new review.
+5. Use **Prepare test run** when a supported command is detected. Check the executable, arguments and working directory. Approved tests run in the backend Python environment with your Windows permissions. They can modify files and access the network.
+6. Use **Prepare rollback** to review restoration of applied files. Rollback can remove unchanged files created by that operation. If a file has been replaced, edited or staged, resolve the conflict manually.
+
+For JARVIS itself, the runner uses the explicit regression modules listed under Testing. Some other `test_*.py` files are live demos. For other projects, the agent checks sampled test imports and configuration before proposing a runner. If pytest is unavailable, only detected unittest cases are eligible. No packages are installed automatically. Choose **Resume analysis** to refresh an old test plan before requesting approval again.
+
+**Completed** describes the last operation. Check **Test results** for the current version and **Test history** for earlier runs. A new analysis, edit or rollback clears the current verdict. On restart, check the progress and checkpoint history of any interrupted operation before proceeding. Multi-file edits are atomic per file.
+
+Sessions, diffs, reports and original file contents are stored locally in the `engineering_sessions` table of `storage/jarvis_engineering.db`. This SQLite file is unencrypted. Protect it as you would the source repository.
 
 ### Interactive API Documentation
 
@@ -816,6 +861,22 @@ If playback contains the same phrase, try another phrase or use the Island butto
 - Find the speak function in JARVIS.
 - Search the source code for Groq.
 - Find all TODO comments.
+
+### Engineering
+
+- Analyze my FloodWatch project.
+- Create an implementation plan for FloodWatch.
+- Inspect the backend architecture.
+- Review my uncommitted changes.
+- Find the cause of this development error.
+- Show my engineering tasks.
+- Show the proposed changes.
+- Show the test results.
+- Cancel the current engineering task.
+- Show my engineering history.
+- Open my engineering dashboard.
+
+For project follow-ups, JARVIS uses the most recently updated engineering session for five minutes. If several projects are registered and the reference is unclear, name the project first. **Stop speaking** interrupts playback. Use **Cancel the current engineering task** to request cancellation of engineering work.
 
 ### Real-Time Information
 
@@ -921,7 +982,7 @@ Index a project before requesting semantic explanations. Use exact discovered pr
 
 ### Protected Local APIs
 
-Requests to `/memory/status`, `/api/memory/*`, `/api/productivity/*` and `/api/voice/*` require a loopback connection and the `X-Memory-Key` header.
+Requests to `/memory/status`, `/api/memory/*`, `/api/productivity/*`, `/api/engineering/*` and `/api/voice/*` require a loopback connection and the `X-Memory-Key` header.
 
 | Method | Endpoint | Description |
 |---|---|---|
@@ -961,12 +1022,24 @@ The following paths are relative to `/api/productivity`.
 | GET | `/notifications/{notification_id}/status` | Inspect delivery status |
 | POST | `/notifications/claim`, `/notifications/{notification_id}/delivery/{outcome}` | Internal delivery claims and receipts |
 
+#### Engineering APIs
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/engineering/sessions` | Recent sessions, registered projects and model availability |
+| GET | `/api/engineering/sessions/{id}` | Plan, events, diffs, findings, reports and checkpoint metadata |
+| GET | `/api/engineering/progress` | Brief status for the Dynamic Island |
+| POST | `/api/engineering/actions` | Submit an action or request cancellation |
+
+Actions are `create`, `analyze`, `patch`, `generate`, `test`, `rollback`, `approve` and `cancel`. The `approve` action starts an interactive decision for a specific proposal. A successful HTTP submission returns the session ID. Read the session for the outcome.
+
 #### Voice APIs
 
 | Method | Endpoint | Description |
 |---|---|---|
 | GET | `/api/voice/diagnostics` | Latest device, RMS, peak, clipping, speech activity, wake score, recording duration, inference latency, CPU, memory and playback state |
 | POST | `/api/voice/snapshot` | Internal telemetry update from the voice engine |
+| POST | `/api/voice/engineering-decision` | Internal response to a single active engineering prompt |
 | POST | `/api/voice/stop/{token}` | Request cancellation for the current playback ID |
 
 The latest snapshot expires after three seconds without updates. It can include preview and final text, a reply excerpt and a short RMS history. A stale stop token returns HTTP 409. The voice client receives cancellation through its telemetry exchange.
@@ -1001,7 +1074,9 @@ Examples include:
 - Starting or stopping development services.
 - Retrieving selected repository information.
 
-Keyboard shortcuts in the voice approval interface:
+For voice tool requests and engineering approvals, wait for **Respond now**. Say exactly **approved** to proceed or **not approved** to reject. One unclear response leaves the keyboard shortcuts available until the 30-second window closes. Silence never approves an operation.
+
+Engineering voice responses require the voice engine in standby and telemetry enabled in `config/voice_settings.json`. Use the keyboard if the microphone is busy or unavailable. Proactive intelligence changes still use keyboard approval.
 
 | Shortcut | Action |
 |---|---|
@@ -1010,7 +1085,7 @@ Keyboard shortcuts in the voice approval interface:
 | Ctrl + Alt + J | Toggle Dynamic Island |
 | Ctrl + Alt + X | Stop speech if configured with the example shortcut |
 
-Stopping an approval prompt cancels speech and requests rejection of the pending operation. Wake-word confidence and stop-phrase confidence do not identify the speaker or grant approval.
+Interrupting an ordinary voice confirmation requests rejection. An interrupted engineering prompt leaves its keyboard window open. Speech recognition cannot verify who is speaking. Keep background audio quiet and use the rejection shortcut if you hear an unexpected prompt.
 
 ---
 
@@ -1042,7 +1117,7 @@ python test_jarvis.py Codebase
 python test_jarvis.py Projects
 ```
 
-### Voice, Productivity and Proactive Regression Tests
+### Engineering, Voice, Memory, Productivity and Proactive Regression Tests
 
 Run from the project root with the Conda environment activated. These tests use synthetic audio and mocked services for voice interactions.
 
@@ -1051,10 +1126,11 @@ python -B -m unittest `
     test_advanced_voice test_voice_interruption test_voice_dialogue `
     test_notification_delivery test_daily_briefing test_productivity_dashboard `
     test_productivity test_productivity_integration test_task_manager `
-    test_reminder_scheduler test_datetime_parser test_proactive_intelligence
+    test_reminder_scheduler test_datetime_parser test_proactive_intelligence `
+    test_memory_api test_engineering_agent
 ```
 
-The Phase 5.3 regression run passed 193 tests. The suite covers recording boundaries, playback races, context isolation, approval handling, notification delivery, scheduling and proactive monitoring.
+Run `python -B -m unittest test_engineering_agent -v` for the focused engineering suite. It uses temporary Git repositories and databases, mocked model responses and simulated approval inputs. It also exercises Windows junction protection, subprocess timeout and cancellation. Check microphone recognition and physical hotkeys separately on the desktop.
 
 ### Synthetic Stop Latency
 
@@ -1188,16 +1264,9 @@ Verify explicit storage and recall, restart JARVIS and repeat recall, then verif
 - Short-term conversational memory, clarification handling and follow-ups after interruption
 - Physical microphone, speaker feedback and audible latency validation (pending)
 
-### Version 6 — Autonomous Development Agent
+### Version 6 — Engineering Agent
 
-- Intelligent code generation
-- Approval-gated source code modification
-- Automated debugging
-- Automated software testing
-- Git commit assistance
-- Dependency management
-- Code rollback mechanisms
-- Machine learning experiment management
+Phase 6.0 includes local planning, optional Groq patch proposals, approval-controlled file edits, Python test execution, diagnostic suggestions and conflict-aware rollback. Git inspection is read-only. Dependency management, Git mutations and experiment automation remain future work.
 
 ### Version 7 — Multi-Agent Architecture
 
@@ -1229,7 +1298,8 @@ Verify explicit storage and recall, restart JARVIS and repeat recall, then verif
 - Automatic conversation recording and historical-session recall are not fully integrated.
 - Semantic indexes may become stale after source-code changes.
 - Local embeddings and speech models can increase RAM usage.
-- Autonomous code editing and multi-agent orchestration remain planned.
+- Engineering inspection samples up to 32 source files and compares up to six against Git. Semantic matching requires the existing local embedding model and index to be loaded.
+- The engineering runner supports pytest and unittest. Its process controls do not provide a security sandbox. Review findings and debugging hypotheses need human verification.
 - Groq, Edge TTS and live information services require connectivity. Windows speech synthesis provides offline playback when available.
 
 ---
@@ -1261,7 +1331,7 @@ JARVIS is designed primarily for personal desktop use.
 
 J.A.R.V.I.S. brings voice interaction, project knowledge, persistent memory and daily planning into one desktop assistant. The goal is to make it easier to move between a technical discussion, a development task and a reminder without losing the thread of the conversation.
 
-Future work includes more reliable acoustic interruption, external calendar integration and approval-controlled development automation.
+Future work includes more reliable acoustic interruption, external calendar integration and broader test framework support.
 
 ---
 

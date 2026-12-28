@@ -36,6 +36,23 @@ def resolve_project(project_name):
     raise ValueError(f"Project not found: {project_name}")
 
 
+def inspect_registered(path, *arguments):
+    """Fixed read operations without checkout filters or worktree refresh."""
+    import os
+    import shutil
+    if arguments[0] not in {"ls-files", "ls-tree", "log", "symbolic-ref", "cat-file"}:
+        raise ValueError("Unsupported inspection")
+    env = {k:v for k,v in os.environ.items() if not k.upper().startswith("GIT_")}
+    env.update(GIT_NO_LAZY_FETCH="1", GIT_TERMINAL_PROMPT="0", GIT_OPTIONAL_LOCKS="0")
+    git = shutil.which("git.exe" if os.name == "nt" else "git", path=env["PATH"])
+    if not git or Path(git).resolve().is_relative_to(path):
+        raise ValueError("Trusted Git executable required")
+    return subprocess.run(
+        [git, "--no-pager", "--literal-pathspecs", "-C", str(path),
+         "-c", "core.fsmonitor=false", "-c", "core.hooksPath=NUL", *arguments],
+        env=env, capture_output=True, timeout=4, check=True, shell=False).stdout
+
+
 def tracked_changes(path):
     """Inspect only an explicitly registered worktree without refreshing its index."""
     import os

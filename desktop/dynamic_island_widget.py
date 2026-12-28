@@ -173,12 +173,21 @@ class ReminderCard(QWidget):
         data = self.client.poll()
         if data is None:
             return None
+        label = ""
+        if not data["notification"]:
+            try:
+                progress = self.client.session.get("http://127.0.0.1:8765/api/engineering/progress",
+                                                   timeout=.45, allow_redirects=False)
+                if progress.ok:
+                    label = progress.json()["label"]
+            except Exception:
+                pass
         item = data["notification"]
         if item and item["visual_delivery_status"] == "claimed":
             return None
         if item and item["visual_delivery_status"] != "displayed":
             item = self.client.claim()
-        return {"notification": item}
+        return {"notification": item, "engineering": label}
 
     def sync(self):
         if self.job:
@@ -191,6 +200,7 @@ class ReminderCard(QWidget):
                 self.display(None if result else self.item)
                 self.client.next_poll = 0
             elif kind == "fetch" and result and not self.action:
+                self.island.engineering = result.get("engineering", "")
                 self.display(result["notification"])
         if self.item and "token" in self.item and not self.isVisible():
             self.receipt = (self.item, False)
@@ -519,7 +529,8 @@ class DynamicIsland(QWidget):
             ),
             Qt.AlignmentFlag.AlignRight
             | Qt.AlignmentFlag.AlignVCenter,
-            self.status
+            (getattr(self, "engineering", "") or self.status)
+            if self.status == "STANDBY" and not self.card.item else self.status
         )
 
         # Expanded content
@@ -850,6 +861,9 @@ class DynamicIsland(QWidget):
         menu.addAction(
             "Productivity", lambda: open_productivity()
         )
+        import webbrowser
+        menu.addAction("Open Engineering Dashboard", lambda: self.card.worker.submit(
+            webbrowser.open, "http://127.0.0.1:8765/engineering"))
 
         menu.addAction(
             "Hide Dynamic Island",

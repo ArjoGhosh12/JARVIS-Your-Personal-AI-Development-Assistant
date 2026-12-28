@@ -518,7 +518,9 @@ class SemanticSearch:
         top_k=None,
         language=None,
         file_path=None,
-        symbol=None
+        symbol=None,
+        *,
+        registered_root=None
     ):
 
         try:
@@ -540,7 +542,7 @@ class SemanticSearch:
                 }
 
             root = Path(
-                get_project_root(project)
+                registered_root if registered_root is not None else get_project_root(project)
             ).resolve()
 
             project = root.name

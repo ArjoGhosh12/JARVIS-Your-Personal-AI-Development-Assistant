@@ -3,7 +3,7 @@ import math
 import numpy as np
 
 
-def record(source, timeout, silence, maximum, preroll, preview=None, threshold=None):
+def record(source, timeout, silence, maximum, preroll, preview=None, threshold=None, cancelled=None):
     """80 ms blocks. Require sustained onset, then use a lower release gate."""
     ring = deque(maxlen=max(4, math.ceil(preroll / .08)+3))
     frames = []
@@ -11,6 +11,8 @@ def record(source, timeout, silence, maximum, preroll, preview=None, threshold=N
     data = source.data
     data.update(duration=0, active=False)
     for i in range(math.ceil((timeout + maximum) / .08)):
+        if cancelled and cancelled():
+            return None
         block = source.read()
         gate = threshold or source.noise.threshold
         rms = data["rms"]

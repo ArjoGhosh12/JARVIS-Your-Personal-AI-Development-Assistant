@@ -1071,6 +1071,8 @@ from core.proactive import proactive_commands
 
 proactive.gate = agent_lock
 proactive.pending = pending
+from core.engineering import engineering_api, engineering_commands
+engineering_api.install(app, client, MODEL, agent_lock, pending)
 app.include_router(proactive_router)
 app.on_event("startup")(proactive.start)
 
@@ -1349,6 +1351,16 @@ def local_command(text):
 
 @app.post("/chat")
 def chat(request: Chat, http_request: Request):
+
+    # The hotkey prompt owns agent_lock. Cancellation must still reach its stop event.
+    engineering_command = engineering_commands.match(request.text)
+    if engineering_command:
+        verify_memory_access(http_request, http_request.headers.get("X-Memory-Key"))
+        try:
+            reply = engineering_commands.handle(engineering_command, app.state.engineering)
+        except Exception:
+            reply = "Engineering unavailable or busy. Check the local dashboard."
+        return {"reply": reply, "private": True}
 
     with agent_lock:
 

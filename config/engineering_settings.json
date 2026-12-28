@@ -1,0 +1,81 @@
+{
+    "enabled": true,
+    "database_path": "storage/jarvis_engineering.db",
+    "execution_mode": "approval_required",
+
+    "agent": {
+        "maximum_iterations": 10,
+        "maximum_plan_steps": 15,
+        "maximum_parallel_tasks": 1,
+        "maximum_retries": 2,
+        "task_timeout_seconds": 600,
+        "persist_sessions": true
+    },
+
+    "repository": {
+        "registered_projects_only": true,
+        "maximum_files_per_scan": 2000,
+        "maximum_file_size_bytes": 200000,
+        "use_semantic_search": true,
+        "use_existing_project_index": true,
+        "exclude_sensitive_files": true
+    },
+
+    "code_generation": {
+        "enabled": true,
+        "generate_unified_diffs": true,
+        "maximum_files_per_patch": 10,
+        "maximum_changed_lines": 500,
+        "allow_external_model": false,
+        "require_external_context_approval": true
+    },
+
+    "file_editing": {
+        "enabled": true,
+        "require_approval": true,
+        "create_checkpoint": true,
+        "allow_file_creation": true,
+        "allow_file_deletion": false,
+        "allow_outside_project": false,
+        "protect_uncommitted_changes": true
+    },
+
+    "terminal": {
+        "enabled": true,
+        "require_approval": true,
+        "shell_execution": false,
+        "timeout_seconds": 120,
+        "maximum_output_characters": 20000
+    },
+
+    "testing": {
+        "enabled": true,
+        "require_approval": true,
+        "maximum_test_runtime_seconds": 300,
+        "automatic_retry": false
+    },
+
+    "git": {
+        "enabled": true,
+        "allow_read_operations": true,
+        "allow_commit": false,
+        "allow_push": false,
+        "allow_pull": false,
+        "allow_force_operations": false
+    },
+
+    "rollback": {
+        "enabled": true,
+        "automatic_rollback": false,
+        "checkpoint_retention_days": 14,
+        "maximum_checkpoints_per_project": 20
+    },
+
+    "dashboard": {
+        "enabled": true,
+        "refresh_interval_seconds": 2,
+        "show_execution_plan": true,
+        "show_code_diffs": true,
+        "show_test_results": true
+    }
+}

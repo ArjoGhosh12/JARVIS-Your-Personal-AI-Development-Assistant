@@ -26,3 +26,4 @@ tavily-python
 sentence-transformers
 chromadb
 dateparser
+pytest

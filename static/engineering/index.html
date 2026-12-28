@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Engineering · JARVIS</title><link rel="stylesheet" href="/engineering/engineering.css">
+<script defer src="/engineering/engineering.js"></script></head>
+<body><header><b>JARVIS</b> / ENGINEERING <span>LOCAL WORKSPACE</span></header>
+<form id="login"><h1>Connect to JARVIS</h1><label>Memory access key<input id="key" type="password" required autocomplete="off"></label><button>Unlock</button></form>
+<p role="status" id="notice"></p>
+<main hidden><aside><form id="create">
+<h2>New session</h2><label>Registered project<select id="project" required></select></label>
+<label>Objective<textarea id="objective" required minlength="4" maxlength="800" placeholder="Describe the expected behaviour"></textarea></label>
+<label>Editable paths · one per line<textarea id="paths" placeholder="Leave empty for inspection only"></textarea></label>
+<button>Analyze &amp; plan</button></form><h2>Session history</h2><nav></nav></aside>
+<section><div id="summary"></div><div id="actions"></div>
+<details id="manual" hidden><summary>Prepare a local patch</summary>
+<p>Use one exact match per file. Leave before empty for new files. Use forward slashes in paths.</p>
+<textarea id="patch" rows="6" spellcheck="false" aria-label="Patch JSON" placeholder='{"changes":[{"path":"app.py","before":"old","after":"new"}]}'></textarea>
+<button id="preview">Preview patch</button></details>
+<div id="reports"></div></section></main></body></html>

@@ -31,7 +31,8 @@ from voice.speech_to_text import load_model
 from voice.wake_word import WakeWordDetector
 from voice.audio_recorder import AudioRecorder
 from voice.text_to_speech import TextToSpeech
-from core.approval import request_approval
+from core.approval import request_approval, spoken_decision
+from voice.advanced.voice_activity_detector import record as record_decision
 from core.proactive.proactive_commands import COMMANDS, match as proactive_match
 from core.assistant import JarvisAssistant
 from core.hud_client import hud
@@ -181,6 +182,48 @@ class Jarvis:
         self.data["final"] = text[:400]
         return text
 
+    def listen_for_decision(self, cancelled):
+        self.source.frames.clear()
+        self.data.update(truncated=False, avg_logprob=None, preview="", final="")
+        self.status("AWAITING APPROVAL", "Say approved or not approved · Ctrl+Shift+Y / N")
+        try:
+            audio = record_decision(self.source, timeout=8, silence=1.1, maximum=5,
+                                    preroll=.5, threshold=self.recorder.threshold, cancelled=cancelled)
+            if audio is None or cancelled() or self.data["truncated"]:
+                return ""
+            text = self.transcriber.final(audio)
+            confidence = self.data.get("avg_logprob")
+            if cancelled() or confidence is None or confidence < -.7:
+                return ""
+            return text
+        finally:
+            self.source.frames.clear()
+            self.data.update(active=False, duration=0)
+
+    def engineering_decision(self, token):
+        self.telemetry.last_prompt = token
+
+        def ended():
+            return (self.telemetry.prompt != token or
+                    time.monotonic()-self.telemetry.prompt_at > 1.5)
+
+        try:
+            if ended():
+                return
+            played = self.speak("Engineering authorization. Respond now.", private=True)
+            if not played or self.interrupted or ended():
+                return
+            text = self.listen_for_decision(ended)
+            answer = spoken_decision(text)
+            if answer is not None and not ended():
+                self.assistant.session.post(
+                    self.assistant.base_url+"/api/voice/engineering-decision",
+                    headers={"X-Memory-Key": self.assistant.memory_key},
+                    json={"token":token,"phrase":"approved" if answer else "not approved"},
+                    allow_redirects=False, timeout=2)
+        except Exception:
+            hud.log("Engineering voice input unavailable. Use keyboard shortcuts.")
+
     def process_command(self, command):
         self.status("THINKING", "Analyzing your request...")
         cmd = clean(command)
@@ -188,6 +231,14 @@ class Jarvis:
         if words(command) in phrases or words(cmd) in phrases:
             self.controller.stop()
             return ""
+        if spoken_decision(cmd) is not None:
+            return ""
+        from core.engineering.engineering_commands import match as engineering_match
+        if engineering_match(command):
+            response = self.assistant.ask(command)
+            reply = response.get("reply", "Engineering unavailable.")
+            self.speak(reply, private=True)
+            return reply
         reply = local(cmd, self)
         if reply is not None:
             self.session.dialogue.clear()
@@ -216,9 +267,9 @@ class Jarvis:
             confirmation = response["confirm"]
 
             if not self.interrupted:
-                self.speak(
-                    "Authorization required. Press Control Shift Y to approve, "
-                    "or Control Shift N to reject."
+                played = self.speak(
+                    "Authorization required. Say approved or not approved. "
+                    "You can also use Control Shift Y or Control Shift N. Respond now."
                 )
             if self.interrupted:
                 # Never leave a hidden approval or play the next prompt.
@@ -237,7 +288,7 @@ class Jarvis:
 
 
             try:
-                approved = request_approval(timeout=30)
+                approved = request_approval(timeout=30, listen=self.listen_for_decision if played else None)
             except Exception as error:
                 hud.log(f"Approval input failed: {error}")
                 approved = False
@@ -314,7 +365,7 @@ class Jarvis:
                     self.source.device = device
                     self.source.close()
                     raise OSError("Device changed")
-        return announcements.ready()
+        return bool(self.telemetry and self.telemetry.pending_prompt()) or announcements.ready()
 
     def run(self):
         announcements = StandbyAnnouncements(lambda text: self.speak(text, 10))
@@ -344,6 +395,10 @@ class Jarvis:
                     self.status("STANDBY", "Awaiting wake word...")
                     if not self.interrupted and not self.wake_word.wait_for_wake_word(
                             lambda: self.check(announcements), self.source, self.gate):
+                        token = self.telemetry.pending_prompt() if self.telemetry else ""
+                        if token:
+                            self.engineering_decision(token)
+                            continue
                         announcements.play()
                         if not self.interrupted:
                             continue

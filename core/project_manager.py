@@ -20,7 +20,10 @@ def load_projects():
         "r", encoding="utf-8"
     ) as file:
 
-        return json.load(file)
+        projects = json.load(file)
+    for key, project in projects.items():
+        project.setdefault("name", key)
+    return projects
 
 
 def normalize(text):
@@ -37,19 +40,13 @@ def find_project(name):
 
     target = normalize(name)
 
-    for key, project in projects.items():
-
-        names = [
-            key,
-            project["name"],
-            *project.get("aliases", [])
-        ]
-
-        if target in [
-            normalize(item) for item in names
-        ]:
-
-            return key, project
+    matches = [(key, project) for key, project in projects.items()
+               if target and target in {normalize(item) for item in
+                   (key, project.get("name", key), *project.get("aliases", []))}]
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        raise ValueError("Multiple projects matched. Specify a unique project name.")
 
     raise ValueError(
         f"Project '{name}' is not registered."
