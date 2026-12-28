@@ -12,7 +12,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 
 TEST_FILES = [
-    "jarvis.py",
+    "orion.py",
     "main.py",
     "core/tool_router.py",
     "core/developer/embedding_engine.py",
@@ -39,7 +39,7 @@ def test_file(relative_path):
     chunks = code_chunker.chunk_file(
         file_path=path,
         project_root=BASE_DIR,
-        project="JARVIS"
+        project="ORION"
     )
 
     print(f"Total chunks: {len(chunks)}")
@@ -103,7 +103,7 @@ def test_file(relative_path):
     repeated = code_chunker.chunk_file(
         file_path=path,
         project_root=BASE_DIR,
-        project="JARVIS"
+        project="ORION"
     )
 
     assert chunks == repeated
@@ -120,7 +120,7 @@ def main():
     all_chunks = []
 
     print("=" * 70)
-    print("JARVIS SOURCE CODE CHUNKING TEST")
+    print("ORION SOURCE CODE CHUNKING TEST")
     print("=" * 70)
 
     for file in TEST_FILES:

@@ -1,6 +1,6 @@
 {
     "enabled": true,
-    "database_path": "storage/jarvis_engineering.db",
+    "database_path": "storage/orion_engineering.db",
     "execution_mode": "approval_required",
 
     "agent": {

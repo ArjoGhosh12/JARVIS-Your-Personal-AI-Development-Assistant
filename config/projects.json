@@ -66,15 +66,16 @@
         "description": "Generative AI, large language models, retrieval augmented generation and AI applications.",
         "services": []
     },
-    "JARVIS": {
+    "ORION": {
+        "use_workspace_root": true,
         "aliases": [
-            "jarvis",
-            "jarvis project",
+            "orion",
+            "orion project",
             "ai assistant",
             "voice assistant",
             "dynamic island project"
         ],
-        "path": "C:/Users/MSI/Desktop/jarvis",
+        "path": "C:/Users/MSI/Desktop/orion",
         "description": "Personal AI desktop assistant with voice recognition, system automation, Dynamic Island and dashboard.",
         "services": []
     },

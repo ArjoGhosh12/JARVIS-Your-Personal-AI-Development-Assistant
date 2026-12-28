@@ -1,3 +1,4 @@
+from core import identity as brand
 import json
 from datetime import datetime
 import os
@@ -86,10 +87,13 @@ def save(cfg):
 
 
 def clean(command):
-    return re.sub(r"^(?:hey )?jarvis[, ]+", "", " ".join(command.lower().split()).rstrip(".!?"))
+    return re.sub(brand.PREFIX, "", " ".join(command.lower().split()).rstrip(".!?"))
 
 
 def local(cmd, app):
+    intro = brand.introduction(cmd)
+    if intro:
+        return intro
     if re.fullmatch(
             r"(?:please )?(?:(?:can|could|would) you )?"
             r"(?:(?:what(?: is|'s)?|tell me|give me) (?:the )?)?"

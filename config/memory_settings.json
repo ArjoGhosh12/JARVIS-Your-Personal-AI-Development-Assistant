@@ -1,7 +1,7 @@
 
 {
     "enabled": true,
-    "database_path": "storage/jarvis_memory.db",
+    "database_path": "storage/orion_memory.db",
     "automatic_memory": false,
     "store_conversations": false,
     "require_approval_for_sensitive_memory": true,

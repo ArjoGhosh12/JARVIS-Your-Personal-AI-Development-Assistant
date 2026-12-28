@@ -95,7 +95,7 @@ class VectorStore:
             identity.encode("utf-8")
         ).hexdigest()[:32]
 
-        return f"jarvis_{digest}"
+        return f"orion_{digest}"
 
     # ------------------------------------------------------
     # CREATE OR RETRIEVE COLLECTION
@@ -571,7 +571,7 @@ class VectorStore:
                     else item.name
                 )
 
-                if not name.startswith("jarvis_"):
+                if not name.startswith("orion_"):
                     continue
 
                 collection = client.get_collection(

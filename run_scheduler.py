@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import time
 import json
 
@@ -15,7 +16,7 @@ def main():
 
     print("=" * 55)
 
-    print("J.A.R.V.I.S. PRODUCTIVITY ENGINE")
+    print(brand.DISPLAY+" PRODUCTIVITY ENGINE")
 
     print("BACKGROUND REMINDER SCHEDULER")
 
@@ -60,7 +61,7 @@ def main():
 
                 print("=" * 55)
 
-                print("[JARVIS NOTIFICATION]")
+                print(f"[{brand.NAME} NOTIFICATION]")
 
                 print(
                     notification["message"]

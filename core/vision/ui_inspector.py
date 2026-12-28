@@ -62,7 +62,7 @@ def inspect(hwnd, foreground=True):
     if not CFG["ui_inspection"]["enabled"]:
         raise PermissionError("Enable accessibility checks to exclude sensitive inputs")
     result = subprocess.run([sys.executable,"-B","-m",__name__,str(hwnd),str(int(foreground))],
-                            timeout=6,capture_output=True,creationflags=0x08000000,
+                            timeout=12,capture_output=True,creationflags=0x08000000,
                             cwd=Path(__file__).resolve().parents[2])
     if result.returncode==5:
         raise PermissionError("Browser credential page visible")
@@ -70,11 +70,30 @@ def inspect(hwnd, foreground=True):
         raise PermissionError("Password field visible. Hide it and retry")
     if result.returncode==4:
         raise PermissionError("Focus changed. Select the intended window")
-    result.check_returncode()
+    if result.returncode == 6:
+        from .capture_diagnostics import VisionError
+        raise VisionError("UI Automation found no window element.")
+    if result.returncode:
+        # Only accept the numeric code and exception class from the isolated worker.
+        import re
+        from .capture_diagnostics import VisionError
+        match = re.search(rb"UIA_FAILURE ([A-Za-z_]\w{0,63}) (-?\d+)\s*$", result.stderr)
+        if match:
+            error = VisionError("Windows accessibility inspection failed.")
+            error.worker_exception = match[1].decode("ascii")
+            error.returncode = result.returncode
+            if int(match[2]):
+                error.hresult = int(match[2])
+            raise error
+        result.check_returncode()
     return json.loads(result.stdout)
 
 
 if __name__=="__main__":
+    def worker_error(kind, exc, traceback):
+        code = getattr(exc, "hresult", None) or getattr(exc, "winerror", None) or 0
+        print("UIA_FAILURE", kind.__name__, int(code), file=sys.stderr)
+    sys.excepthook = worker_error
     from pywinauto.uia_defines import IUIA
     import win32gui
     handle = int(sys.argv[1])
@@ -86,6 +105,10 @@ if __name__=="__main__":
     try:
         api = IUIA().iuia
         root = api.ElementFromHandle(handle)
+        if not root:
+            sys.exit(6)
+        if root.CurrentIsPassword:
+            sys.exit(3)
         # The bounded summary traversal may never reach deeply nested browser inputs.
         sensitive = api.CreateAndCondition(api.CreatePropertyCondition(30019,True),
                                            api.CreatePropertyCondition(30022,False))

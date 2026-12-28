@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import sys
 import keyboard
 
@@ -10,9 +11,11 @@ from desktop.dynamic_island_widget import DynamicIsland
 def main():
 
     app = QApplication(sys.argv)
+    from PySide6.QtGui import QIcon
+    app.setWindowIcon(QIcon(str(brand.ICON)))
 
     app.setApplicationName(
-        "JARVIS Dynamic Island"
+        brand.ISLAND
     )
 
     app.setQuitOnLastWindowClosed(False)
@@ -37,4 +40,10 @@ def main():
 
 if __name__ == "__main__":
 
-    sys.exit(main())
+    from desktop.session_lock import SessionLock
+    owner = SessionLock(r"Local\ArjoOrionIsland")
+    try:
+        if owner.acquired:
+            sys.exit(main())
+    finally:
+        owner.close()

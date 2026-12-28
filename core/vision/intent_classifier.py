@@ -1,4 +1,5 @@
-"""Exact voice phrases also form the allowlist for capture requests."""
+"""Normalize explicit requests before matching the capture allowlist."""
+from core import identity as brand
 import re
 
 PHRASES = {
@@ -20,6 +21,22 @@ PHRASES = {
 }
 MODES = {phrase: mode for mode, phrases in PHRASES.items() for phrase in phrases.split("|")}
 MODES.update({
+    "show me my screen":"GENERAL_SUMMARY", "can you see my screen":"GENERAL_SUMMARY", "see my screen":"GENERAL_SUMMARY",
+    "what am i looking at":"GENERAL_SUMMARY","what do you see on my screen":"GENERAL_SUMMARY",
+    "what is visible on my screen":"GENERAL_SUMMARY",
+    "analyze my screen":"GENERAL_SUMMARY","capture my screen":"GENERAL_SUMMARY",
+    "which application am i using":"APPLICATION_IDENTIFICATION","which app am i using":"APPLICATION_IDENTIFICATION",
+    "what is on screen":"GENERAL_SUMMARY","whats on my screen":"GENERAL_SUMMARY",
+    "what can you see on my screen":"GENERAL_SUMMARY","what is displayed on my screen":"GENERAL_SUMMARY",
+    "take a look at my screen":"GENERAL_SUMMARY","describe what you see on my screen":"GENERAL_SUMMARY",
+    "what files can you see":"FILE_EXPLORER_CONTEXT","which tabs can you see":"BROWSER_TAB_INSPECTION",
+    "check the code on my screen for errors":"CODE_INSPECTION",
+    "what website am i using":"BROWSER_CONTEXT","what site am i on":"BROWSER_CONTEXT",
+    "what website am i on":"BROWSER_CONTEXT","what tabs are visible":"BROWSER_TAB_INSPECTION",
+    "what files are visible":"FILE_EXPLORER_CONTEXT","analyze this document":"DOCUMENT_SUMMARY",
+    "what is causing this error":"ERROR_DIAGNOSIS","what's causing this error":"ERROR_DIAGNOSIS",
+    "check my code for errors":"CODE_INSPECTION","explain my code":"CODE_EXPLANATION",
+    "inspect my code":"CODE_INSPECTION","refresh screen context":"GENERAL_SUMMARY",
     "explain this error":"ERROR_DIAGNOSIS","diagnose this terminal error":"ERROR_DIAGNOSIS",
     "what's causing that error":"ERROR_DIAGNOSIS","check this code for errors":"CODE_INSPECTION",
     "review the code on my screen":"CODE_INSPECTION","what files are open":"EDITOR_CONTEXT",
@@ -29,7 +46,30 @@ MODES.update({
 
 
 def normalize(text):
-    return re.sub(r"^(?:hey )?jarvis[,\s]+", "", " ".join(text.lower().split())).rstrip(".?!")
+    cmd = " ".join(text.casefold().replace("\u2019", "'").split()).rstrip(".?! ")
+    cmd = re.sub(r"[,;:!?]+", " ", cmd)
+    cmd = " ".join(cmd.split())
+    cmd = re.sub(r"^(?:okay |ok |please )?(?:hey )?(?:orion|o r i o n)[. ]+", "", cmd)
+    cmd = brand.strip_prefix(cmd)
+    if cmd in ("what am i doing right now", "what am i doing at the moment",
+               "what am i currently doing", "tell me what i am looking at",
+               "tell me what i'm looking at"):
+        return "what am i looking at"
+    cmd = re.sub(r"\b(?:right now|at the moment|currently|as of now)\b", " ", cmd)
+    cmd = " ".join(cmd.split())
+    if cmd in MODES:
+        return cmd
+    cmd = re.sub(r"^(?:(?:please|can you|could you|would you|will you|are you able to|i want you to|i need you to|tell me(?= what| which| how))[ ,]+)+", "", cmd)
+    cmd = re.sub(r"(?:,? (?:please|right now|currently|for me))+$", "", cmd)
+    # Remove a request wrapper only before a complete question, never a negation.
+    cmd = re.sub(r"^(?:check|see|find out) (?:for me )?(?=what\b|which\b)", "", cmd)
+    if cmd in ("what i am looking at", "what i'm looking at"):
+        return "what am i looking at"
+    cmd = cmd.replace("summarise ", "summarize ").replace("analyse ", "analyze ")
+    if cmd in MODES:
+        return cmd
+    cmd = re.sub(r"\b(?:this|the|my current) screen\b", "my screen", cmd)
+    return cmd.replace("which website am i on","what website am i on")
 
 
 def classify(text):

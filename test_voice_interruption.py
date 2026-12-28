@@ -2,11 +2,12 @@
 import asyncio
 from collections import deque
 import threading
+import time
 import unittest
 from unittest.mock import Mock, patch, AsyncMock
 import numpy as np
 
-from main import Jarvis
+from main import Orion
 from voice.advanced.voice_commands import load, validate
 from voice.advanced.conversation_manager import Conversation
 from voice.advanced.interruption_manager import StopDetector
@@ -40,7 +41,7 @@ class Interrupt(unittest.TestCase):
     def app(self):
         self.started.clear()
         self.detector.cooldown = 0
-        app = object.__new__(Jarvis)
+        app = object.__new__(Orion)
         app.running = True
         app.cfg, app.data = self.cfg, self.data
         app.session = Conversation(self.cfg["conversation"])
@@ -52,6 +53,7 @@ class Interrupt(unittest.TestCase):
         app.source.noise.threshold = .005
         def read():
             self.started.wait(1)
+            time.sleep(.003)  # Let the independent keyword worker consume frames.
             rms = .04 if read.count < 4 else 0
             read.count += 1
             self.data["rms"] = rms
@@ -59,6 +61,44 @@ class Interrupt(unittest.TestCase):
         read.count = 0
         app.source.read.side_effect = read
         return app
+
+    @patch("voice.advanced.audio_stream.sd.InputStream")
+    def test_single_reader_and_no_quiet_endpoint(self, stream):
+        app = self.app()
+        block = np.tile(np.array([-1600, 1600], np.int16), 640)
+        def continuous():
+            self.started.wait(1)
+            time.sleep(.004)
+            self.data["rms"] = .049
+            return block
+        app.source.read.side_effect = continuous
+        self.assertFalse(app.speak("A long response with many words before I mention stop."))
+        self.assertTrue(app.interrupted)
+        stream.assert_not_called()
+        app.assistant.ask.assert_not_called()
+
+    @patch("voice.text_to_speech.subprocess.Popen")
+    def test_interrupt_offline_and_private(self, popen):
+        engine = TextToSpeech()
+        engine.generate_audio = AsyncMock(side_effect=OSError())
+        ctl = self.controller(engine)
+        for private in (False, True):
+            self.started.clear()
+            killed = threading.Event()
+            proc = Mock(returncode=1)
+            popen.return_value.__enter__.return_value = proc
+            proc.kill.side_effect = killed.set
+            def communicate(*args, **kwargs):
+                self.started.set()
+                killed.wait(2)
+            proc.communicate.side_effect = communicate
+            job = ctl.submit("local", private=private)
+            self.assertTrue(self.started.wait(2))
+            self.assertTrue(ctl.stop(job.token))
+            self.assertTrue(killed.is_set())
+            self.assertFalse(ctl.stop(job.token))
+            self.assertFalse(job.result(1))
+            proc.kill.assert_called_once()
 
     def test_voice_cancels_and_resumes(self):
         app = self.app()

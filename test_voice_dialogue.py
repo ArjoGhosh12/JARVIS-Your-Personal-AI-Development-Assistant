@@ -3,8 +3,8 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import Mock, patch
 from contextlib import ExitStack
-from main import Jarvis
-from core.assistant import JarvisAssistant
+from main import Orion
+from core.assistant import OrionAssistant
 from voice.advanced.conversation_manager import Conversation, CLARIFY
 
 
@@ -19,7 +19,7 @@ class VoiceDialogue(TestCase):
         self.session.complete(reply, question)
 
     def test_clarification_and_interrupted_explanation(self):
-        app = object.__new__(Jarvis)
+        app = object.__new__(Orion)
         app.running = True
         app.interrupted = False
         app.session = self.session
@@ -77,7 +77,7 @@ class VoiceDialogue(TestCase):
             self.assertFalse(self.session.context(request.lower()))
 
     def test_transport_separation(self):
-        client = object.__new__(JarvisAssistant)
+        client = object.__new__(OrionAssistant)
         client.session = Mock()
         client.base_url, client.memory_key = "http://127.0.0.1", None
         pairs = [{"question":"one","answer":"two"}]
@@ -89,7 +89,7 @@ class VoiceDialogue(TestCase):
             self.assertEqual(payload["text"], "three")
 
     def test_backend_chat_context_is_isolated_and_tool_free(self):
-        import jarvis as backend
+        import orion as backend
         with ExitStack() as stack:
             for name in ("handle_memory_command","handle_productivity_command","local_command",
                          "match_command","destination"):
@@ -104,7 +104,7 @@ class VoiceDialogue(TestCase):
                 tool_calls=[], content="Here is an example."))]
             request = backend.Chat(text="Give me an example", voice_context=[
                 dict(question="Explain caching",answer="It saves copies.",interrupted=True)])
-            response = backend.chat(request, SimpleNamespace(headers={"X-Jarvis-Voice":"1"}))
+            response = backend.chat(request, SimpleNamespace(headers={"X-Orion-Voice":"1"}))
             self.assertTrue(response["conversational"])
             params = llm.call_args.kwargs
             self.assertFalse(params["tools"])

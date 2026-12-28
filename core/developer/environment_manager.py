@@ -89,7 +89,7 @@ def inspect_environment(project_name):
         "node_modules_installed": (
             root / "node_modules"
         ).is_dir(),
-        "jarvis_python": sys.executable,
+        "orion_python": sys.executable,
         "python_version": sys.version.split()[0],
         "node_version": executable_version(
             ["node", "--version"]

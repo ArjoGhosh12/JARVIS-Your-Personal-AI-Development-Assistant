@@ -1,11 +1,11 @@
 
-from jarvis import TOOLS
+from orion import TOOLS
 from core.tool_router import select_tools
 
 
 TESTS = [
     (
-        "Check the Git status of Jarvis",
+        "Check the Git status of Orion",
         "project_git_status"
     ),
     (
@@ -29,7 +29,7 @@ TESTS = [
         "get_city_time"
     ),
     (
-        "Inspect the project structure of Jarvis",
+        "Inspect the project structure of Orion",
         "inspect_project_structure"
     ),
     (

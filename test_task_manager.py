@@ -127,7 +127,7 @@ class TestTaskManager(unittest.TestCase):
 
         self.tasks.create_task(
             "Implement scheduler",
-            project="JARVIS"
+            project="ORION"
         )
 
         result = self.tasks.list_tasks(

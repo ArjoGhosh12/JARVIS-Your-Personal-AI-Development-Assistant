@@ -195,7 +195,7 @@ class Intelligence(unittest.TestCase):
         app.include_router(api.router)
         key="x"*40
         path="/api/productivity/proactive"
-        with patch.object(api,"scheduler",self.s),patch.dict(os.environ,JARVIS_MEMORY_KEY=key):
+        with patch.object(api,"scheduler",self.s),patch.dict(os.environ,ORION_MEMORY_KEY=key):
             client=TestClient(app,client=("127.0.0.1",1234))
             self.assertEqual(client.get(path).status_code,401)
             client.headers["X-Memory-Key"]=key
@@ -207,7 +207,7 @@ class Intelligence(unittest.TestCase):
 
     def test_voice(self):
         for cmd in commands.COMMANDS:
-            self.assertEqual(commands.match("Jarvis, "+cmd+"?"),cmd)
+            self.assertEqual(commands.match("Orion, "+cmd+"?"),cmd)
         self.assertIsNone(commands.match("show my tasks"))
         self.emit()
         self.assertIn("CPU",commands.handle(commands.COMMANDS[0],self.s))

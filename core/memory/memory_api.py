@@ -214,7 +214,7 @@ def export_memories(
         media_type="application/json",
         headers={
             "Content-Disposition":
-                'attachment; filename="jarvis_memory_export.json"',
+                'attachment; filename="orion_memory_export.json"',
             "Cache-Control": "no-store"
         }
     )

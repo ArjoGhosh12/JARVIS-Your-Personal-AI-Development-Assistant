@@ -65,7 +65,7 @@ class VoiceApprovals(unittest.TestCase):
         from voice.advanced.voice_api import router
         app = FastAPI()
         app.include_router(router)
-        with patch.dict(os.environ,JARVIS_MEMORY_KEY="x"*40), TestClient(
+        with patch.dict(os.environ,ORION_MEMORY_KEY="x"*40), TestClient(
                 app,client=("127.0.0.1",1234)) as client:
             url = "/api/voice/engineering-decision"
             def respond(done):
@@ -145,7 +145,7 @@ class Engineering(unittest.TestCase):
             self.assertEqual(project_manager.find_project("fixture")[1]["name"],"Fixture")
             with self.assertRaises(ValueError):
                 project_manager.find_project("shared")
-        self.assertEqual(engineering_commands.match("Hey Jarvis, analyze my Fixture project."),
+        self.assertEqual(engineering_commands.match("Hey Orion, analyze my Fixture project."),
                          "analyze my fixture project")
 
     def test_idle_expiry_and_pending_scope(self):
@@ -200,7 +200,7 @@ class Engineering(unittest.TestCase):
             task = self.act("analyze")
             self.assertEqual(task["plan"]["commands"],[command_runner.COMMANDS["pytest"]])
 
-    def test_jarvis_regression_scope(self):
+    def test_orion_regression_scope(self):
         from core.engineering.test_runner import proposed_runner
         from core.engineering.execution_policy import BASE_DIR
         runner = proposed_runner({"runners":["pytest","unittest"]},str(BASE_DIR))
@@ -365,13 +365,13 @@ class Engineering(unittest.TestCase):
         self.agent.cancel(self.key)
         self.assertEqual(self.store.get(self.key)["state"],"Cancelled")
         self.assertIsNone(engineering_commands.match("stop speaking"))
-        self.assertTrue(engineering_commands.match("Jarvis, cancel the current engineering task."))
+        self.assertTrue(engineering_commands.match("Orion, cancel the current engineering task."))
 
     def test_auth(self):
         app=FastAPI()
         app.include_router(router_for(lambda:self.agent))
         key="k"*40
-        with patch.dict(os.environ,JARVIS_MEMORY_KEY=key):
+        with patch.dict(os.environ,ORION_MEMORY_KEY=key):
             client=TestClient(app,client=("127.0.0.1",1234))
             url="/api/engineering/sessions"
             self.assertEqual(client.get(url).status_code,401)
@@ -383,7 +383,7 @@ class Engineering(unittest.TestCase):
         with patch("core.engineering.agent.create_agent",return_value=self.agent):
             install(app,Mock(),"fixture",threading.RLock(),{})
         key="x"*40
-        with patch.dict(os.environ,JARVIS_MEMORY_KEY=key), patch(
+        with patch.dict(os.environ,ORION_MEMORY_KEY=key), patch(
                 "core.engineering.engineering_api.load_projects",return_value={"Fixture":{}}), TestClient(
                 app,client=("127.0.0.1",1234),headers={"X-Memory-Key":key}) as client:
             self.assertEqual(client.get("/engineering").status_code,200)
@@ -411,7 +411,7 @@ class Engineering(unittest.TestCase):
         agent.sessions.return_value=[]
         projects={"Fixture":{"aliases":["my fixture"]},"Other":{}}
         with patch("core.engineering.engineering_commands.load_projects",return_value=projects):
-            cmd=engineering_commands.match("Jarvis, analyze my Fixture project.")
+            cmd=engineering_commands.match("Orion, analyze my Fixture project.")
             engineering_commands.handle(cmd,agent)
             agent.create.assert_called_once_with("Fixture",cmd,[])
             self.assertIn("Which",engineering_commands.handle("inspect the backend architecture",agent))

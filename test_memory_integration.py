@@ -112,7 +112,7 @@ def main():
 
     print("=" * 65)
 
-    print("JARVIS MEMORY INTEGRATION TEST")
+    print("ORION MEMORY INTEGRATION TEST")
 
     print("=" * 65)
 
@@ -159,7 +159,7 @@ def main():
     commands = TestCommands()
 
     assert commands.handle(
-        "Jarvis, remember that I prefer VS Code."
+        "Orion, remember that I prefer VS Code."
     ).startswith("REMEMBER:")
 
     assert commands.handle(

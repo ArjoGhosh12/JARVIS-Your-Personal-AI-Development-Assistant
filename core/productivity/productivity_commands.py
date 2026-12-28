@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import re
 
 from datetime import datetime
@@ -192,7 +193,7 @@ class ProductivityCommands:
         text = text.strip()
 
         text = re.sub(
-            r"^(?:hey\s+)?jarvis[\s,]+",
+            brand.PREFIX,
             "",
             text,
             flags=re.IGNORECASE

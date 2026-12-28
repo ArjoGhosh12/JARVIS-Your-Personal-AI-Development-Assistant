@@ -1,5 +1,6 @@
 
 import re
+from core.identity import strip_prefix
 
 from core.live_information import (
     get_city_time,
@@ -10,7 +11,7 @@ from core.live_information import (
 
 def handle_live_command(text):
 
-    command = text.casefold().strip().rstrip(".!?")
+    command = strip_prefix(text).casefold().rstrip(".!?")
 
     command = " ".join(command.split())
 

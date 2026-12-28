@@ -30,6 +30,14 @@ def resolve(ctx):
         if Path(name).is_absolute():
             name = Path(name).relative_to(root).as_posix()
         candidates.add(name)
+    if not candidates and active and Path(active).name == active and FILE.fullmatch(active):
+        # Only accept a basename when the bounded project inventory is complete.
+        from core.developer.codebase_indexer import codebase_indexer
+        files = codebase_indexer.discover_source_files(root)
+        if not files["truncated"] and not files["errors"]:
+            for path in files["files"]:
+                if path.name == active:
+                    candidates.add(path.relative_to(root).as_posix())
     if len(candidates)!=1:
         return None
     name = candidates.pop()
@@ -37,7 +45,10 @@ def resolve(ctx):
     if not data:
         return None
     if CFG["developer_analysis"]["integrate_codebase_rag"] and CFG["code_inspection"]["use_repository_context"]:
-        ctx.analysis["indexed_match"] = name in semantic(root,name)
+        try:
+            ctx.analysis["indexed_match"] = name in semantic(root,name)
+        except Exception:
+            ctx.analysis["limitations"].append("Project index unavailable.")
     return name,data.decode("utf-8-sig")
 
 

@@ -6,7 +6,10 @@
 <meta name="viewport"
       content="width=device-width, initial-scale=1.0">
 
-<title>J.A.R.V.I.S. — Mark IV</title>
+<title>O.R.I.O.N. Command Center</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="/identity.css">
+<script defer src="/identity.js"></script>
 
 <style>
 
@@ -335,6 +338,15 @@ footer {
 
 }
 
+header {flex-wrap:wrap;gap:14px;background:linear-gradient(105deg,#081f2e,#02090f)}
+.brand {font-size:clamp(28px,4vw,46px);font-weight:bold;text-shadow:0 0 28px #38d9ff55}
+.subtitle {font:600 clamp(13px,1.35vw,18px)/1.5 "Segoe UI",sans-serif;letter-spacing:.11em;opacity:1;color:#d3f7ff;text-transform:uppercase}
+.signature {margin-top:7px;color:#93b7c9;font:14px "Segoe UI",sans-serif}
+.orbits {width:100%;height:100%;position:absolute;inset:0;pointer-events:none;filter:drop-shadow(0 0 5px var(--accent))}
+.orbits g {transform-origin:center;animation:rotate 36s linear infinite}
+footer {text-transform:uppercase;letter-spacing:.24em;line-height:1.8}
+@media(max-width:550px){header{padding:16px}.dashboard{padding:10px;grid-template-columns:minmax(0,1fr)}.reactor{width:min(100%,380px)}.subtitle{letter-spacing:.06em}.panel{min-width:0}}
+@media(prefers-reduced-motion:reduce){.orbits g,.ring{animation:none}}
 </style>
 </head>
 
@@ -343,11 +355,9 @@ footer {
 <header>
 
     <div>
-        <div class="brand">J.A.R.V.I.S.</div>
-
-        <div class="subtitle">
-            MARK IV — NEURAL INTERFACE
-        </div>
+        <div class="brand" data-identity="display_name">O.R.I.O.N.</div>
+        <div class="subtitle" data-identity="full_name">OPERATIONAL REASONING AND INTELLIGENT ORCHESTRATION NETWORK</div>
+        <div class="signature" data-identity="tagline">Beyond assistance. Intelligent orchestration.</div>
     </div>
 
     <div id="connection">
@@ -418,6 +428,14 @@ footer {
     <section class="core-container">
 
         <div class="reactor">
+            <svg class="orbits" viewBox="0 0 400 400" aria-hidden="true">
+              <g fill="none" stroke="var(--accent)" stroke-width="1.4">
+                <ellipse cx="200" cy="200" rx="188" ry="95" transform="rotate(-32 200 200)"/>
+                <ellipse cx="200" cy="200" rx="188" ry="95" transform="rotate(32 200 200)" opacity=".48"/>
+                <circle cx="388" cy="200" r="5" fill="#e4ffff" transform="rotate(-32 200 200)"/>
+                <circle cx="12" cy="200" r="3" fill="#56e6ff" transform="rotate(32 200 200)"/>
+              </g>
+            </svg>
 
             <div class="ring ring-1"></div>
             <div class="ring ring-2"></div>
@@ -428,12 +446,12 @@ footer {
 
             <div class="core">
 
-                <div class="core-name">
-                    JARVIS
+                <div class="core-name" data-identity="name">
+                    ORION
                 </div>
 
                 <div id="status">
-                    STANDBY
+                    CONNECTING
                 </div>
 
             </div>
@@ -496,9 +514,7 @@ footer {
 
         <div class="metric">
             <div class="metric-label">AI ENGINE</div>
-            <div style="margin-top:8px">
-                GROQ LLM
-            </div>
+            <div id="model-name" style="margin-top:8px;overflow-wrap:anywhere">—</div>
         </div>
 
         <div class="metric">
@@ -514,9 +530,7 @@ footer {
             <div class="metric-label">
                 WAKE WORD
             </div>
-            <div style="margin-top:8px">
-                HEY JARVIS
-            </div>
+            <div id="wake-phrase" style="margin-top:8px">Awaiting voice telemetry</div>
         </div>
 
     </section>
@@ -549,13 +563,26 @@ footer {
 
 </div>
 
-<footer>
-    J.A.R.V.I.S. PERSONAL AI SYSTEM — MARK IV
+<footer data-identity="motto">
+    PERCEIVE · REASON · ORCHESTRATE
 </footer>
 
 <script>
 
 const $ = id => document.getElementById(id);
+async function refreshEngine() {
+    try {
+        const response = await fetch('/health',{cache:'no-store'});
+        if (!response.ok) throw Error();
+        const health = await response.json();
+        $('model-name').textContent = health.model;
+        $('wake-phrase').textContent = health.wake_phrase || 'Awaiting voice telemetry';
+    } catch {
+        $('model-name').textContent = $('wake-phrase').textContent = 'Unavailable';
+    }
+}
+refreshEngine();
+setInterval(refreshEngine, 5000);
 
 let socket;
 
@@ -670,7 +697,7 @@ function updateConversation(messages) {
         title.textContent =
             message.role === "user"
             ? "YOU"
-            : "JARVIS";
+            : document.querySelector('.core-name').textContent.trim();
 
         const text = document.createElement("div");
         text.textContent = message.text;

@@ -9,7 +9,7 @@ def physical():
     api.SetThreadDpiAwarenessContext.restype = c.c_void_p
     old = api.SetThreadDpiAwarenessContext(c.c_void_p(-4))
     if not old:
-        raise PermissionError("DPI context unavailable")
+        raise OSError("DPI context unavailable") from c.WinError(c.get_last_error())
     try:
         yield
     finally:
@@ -39,6 +39,12 @@ def overlaps(a, b):
 
 def bounds(mode, window, index=0, region=None):
     screens = [m["bounds"] for m in window["monitors"]]
+    if not screens:
+        raise ValueError("No monitor bounds available")
+    if mode == "active_window" and window.get("monitor") and not any(
+            m.get("device") == window["monitor"] and overlaps(window["bounds"], m["bounds"])
+            for m in window["monitors"]):
+        raise PermissionError("Window is no longer on its selected monitor")
     x, y = min(m[0] for m in screens), min(m[1] for m in screens)
     right = max(m[0]+m[2] for m in screens)
     bottom = max(m[1]+m[3] for m in screens)

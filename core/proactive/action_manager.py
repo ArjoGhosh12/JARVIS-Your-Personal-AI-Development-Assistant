@@ -1,3 +1,4 @@
+from core import identity as brand
 from threading import Lock
 from time import monotonic
 
@@ -21,7 +22,7 @@ class Approvals:
         try:
             deadline = self.clock()+30
             bound = tuple(sorted(args.items()))
-            print("JARVIS Intelligence approval", operation, bound, flush=True)
+            print(brand.NAME+" Intelligence approval", operation, bound, flush=True)
             if self.prompt() and self.clock()<deadline:
                 return perform(**dict(bound))
             return False

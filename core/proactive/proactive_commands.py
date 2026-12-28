@@ -1,3 +1,4 @@
+from core import identity as brand
 import re
 import time
 
@@ -8,7 +9,7 @@ COMMANDS = ("what needs my attention","check my system health","show proactive r
 
 
 def match(text):
-    text = re.sub(r"^(?:hey )?jarvis[, ]+", "", " ".join(text.lower().split()).rstrip(".!?"))
+    text = re.sub(brand.PREFIX, "", " ".join(text.lower().split()).rstrip(".!?"))
     return text if text in COMMANDS else None
 
 

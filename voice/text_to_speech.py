@@ -55,7 +55,7 @@ class TextToSpeech:
     def _play(self, text, cancel=None, status=None):
         cancel = cancel or threading.Event()
         if status is None:
-            def status(mode, start=None):
+            def status(mode, start=None, terminate=None):
                 if start:
                     start()
                 return True
@@ -72,15 +72,25 @@ class TextToSpeech:
                     pygame.mixer.init()
                 music = pygame.mixer.music
                 music.load(str(path))
+                stopped = False
+                lock = threading.Lock()
+
+                def stop_music():
+                    nonlocal stopped
+                    with lock:
+                        if not stopped:
+                            music.stop()
+                            stopped = True
+
                 try:
-                    if cancel.is_set() or not status("Edge TTS online", music.play):
+                    if cancel.is_set() or not status("Edge TTS online", music.play, stop_music):
                         return False
                     while music.get_busy():
                         if cancel.wait(.015):
                             return False
                     return True
                 finally:
-                    music.stop()
+                    stop_music()
                     music.unload()
         except Exception:
             if not self.offline or os.name != "nt" or cancel.is_set():
@@ -94,16 +104,19 @@ class TextToSpeech:
     def _windows(self, text, cancel, status):
         if os.name != "nt" or cancel.is_set() or not text:
             return False
-        if not status("Windows offline"):
-            return False
         script = ("$ErrorActionPreference='Stop'; Add-Type -AssemblyName System.Speech;"
                   "$s=New-Object System.Speech.Synthesis.SpeechSynthesizer;"
                   f"$s.Rate={round(int(self.rate[:-1])/10)};"
                   "[Console]::InputEncoding=[Text.Encoding]::UTF8;"
                   "$s.Speak([Console]::In.ReadToEnd()); $s.Dispose()")
+        # Only this dedicated child blocks in Speak. Register termination before
+        # sending any text, including during a potentially blocking stdin write.
         with subprocess.Popen(["powershell.exe", "-NoProfile", "-NonInteractive",
                                "-Command", script], stdin=subprocess.PIPE,
                               creationflags=subprocess.CREATE_NO_WINDOW) as proc:
+            if not status("Local speech", None, proc.kill):
+                proc.kill()
+                return False
             payload = text.encode()
             deadline = time.monotonic()+180
             while not cancel.is_set() and time.monotonic() < deadline:

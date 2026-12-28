@@ -15,7 +15,7 @@ DOCUMENTS = [
     "Predict flash flood susceptibility using rainfall, "
     "soil moisture, terrain and hydrological features.",
 
-    "Detect the Hey Jarvis wake word using OpenWakeWord "
+    "Detect the Hey Orion wake word using OpenWakeWord "
     "and activate the voice assistant.",
 
     "Authenticate users using JSON Web Tokens and "
@@ -35,7 +35,7 @@ QUERIES = [
 
     "How are floods predicted in mountainous regions?",
 
-    "How does Jarvis recognize its activation phrase?",
+    "How does Orion recognize its activation phrase?",
 
     "How can I check modified repository files?"
 ]
@@ -47,7 +47,7 @@ EXPECTED = [0, 1, 2, 4]
 def main():
 
     print("=" * 65)
-    print("JARVIS SEMANTIC EMBEDDING TEST")
+    print("ORION SEMANTIC EMBEDDING TEST")
     print("=" * 65)
 
     start = time.perf_counter()

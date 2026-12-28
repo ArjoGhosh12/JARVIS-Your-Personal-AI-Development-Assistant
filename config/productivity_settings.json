@@ -1,6 +1,6 @@
 {
     "enabled": true,
-    "database_path": "storage/jarvis_productivity.db",
+    "database_path": "storage/orion_productivity.db",
     "timezone": "Asia/Kolkata",
 
     "reminders": {
@@ -99,7 +99,7 @@
         "enable_desktop_integration": true,
         "enable_keyboard_shortcuts": true,
         "require_confirmation_for_deletion": true,
-        "theme": "jarvis_dark",
+        "theme": "orion_dark",
         "animations_enabled": true
     },
 

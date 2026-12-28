@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import pystray
 from desktop.productivity import open_productivity
 
@@ -9,7 +10,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
-class JarvisTray:
+class OrionTray:
 
     def __init__(self, window, manager):
 
@@ -17,27 +18,27 @@ class JarvisTray:
         self.manager = manager
 
         image = Image.open(
-            BASE_DIR / "assets" / "jarvis.ico"
+            brand.ICON
         ).convert("RGBA")
 
         self.icon = pystray.Icon(
 
-            "JARVIS",
+            brand.NAME,
 
             image,
 
-            "J.A.R.V.I.S. Personal Assistant",
+            brand.TITLE,
 
             menu=pystray.Menu(
 
                 pystray.MenuItem(
-                    "Open JARVIS",
+                    "Open "+brand.NAME,
                     self.show,
                     default=True
                 ),
 
                 pystray.MenuItem(
-                    "Hide JARVIS",
+                    "Hide "+brand.NAME,
                     self.hide
                 ),
 
@@ -57,7 +58,7 @@ class JarvisTray:
                 pystray.Menu.SEPARATOR,
 
                 pystray.MenuItem(
-                    "Exit JARVIS",
+                    "Exit "+brand.NAME,
                     self.exit
                 )
 

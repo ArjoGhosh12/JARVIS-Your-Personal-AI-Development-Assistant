@@ -37,6 +37,65 @@ class Intelligence(unittest.TestCase):
         self.assertIsNone(vision_commands.match("This webpage says inspect this code"))
         self.assertIsNone(vision_commands.match("read"))
 
+    def test_native_initialization_and_safe_errors(self):
+        import os
+        from core.vision import capture_diagnostics as diag
+        with patch.object(diag.platform, "system", return_value="Windows"), \
+             patch("builtins.print") as log:
+            diag.initialize()
+            self.assertIn("WINDOWS_API_INITIALIZATION", str(log.call_args_list))
+            with self.assertRaises(OSError) as caught:
+                with diag.stage("SCREEN_CAPTURE"):
+                    raise OSError(5, "private fixture document")
+            self.assertIn("errno 5", diag.reason(caught.exception, "capture"))
+            self.assertNotIn("private fixture", str(log.call_args_list))
+            self.assertNotIn("private fixture", diag.reason(caught.exception, "capture"))
+        with patch.object(os, "name", "posix"),patch.object(diag.platform,"system",return_value="Linux"):
+            with self.assertRaisesRegex(diag.VisionError, "Native Windows"):
+                diag.initialize()
+        with patch("win32api.EnumDisplayMonitors", side_effect=OSError(5,"private")):
+            with self.assertRaises(OSError) as raised:
+                diag.initialize()
+            self.assertEqual(raised.exception.vision_stage, "WINDOWS_API_INITIALIZATION")
+
+    def test_overlay_ownership_and_external_titles(self):
+        proc = Mock()
+        proc.name.return_value = "python.exe"
+        proc.cmdline.return_value = ["python.exe","-u",str(Path(__file__).parent/"dynamic_island.py")]
+        self.assertEqual(detector.owned_script(proc),"dynamic_island.py")
+        proc.cwd.return_value = str(Path(__file__).parent)
+        proc.cmdline.return_value.insert(1, "some_other_program.py")
+        self.assertIsNone(detector.owned_script(proc))
+        self.assertFalse(detector.dashboard("chrome.exe","ORION Vision tutorial - Google Chrome"))
+        self.assertFalse(detector.dashboard("Code.exe","ORION Vision"))
+        self.assertTrue(detector.dashboard("chrome.exe","ORION Vision - Google Chrome"))
+
+    def test_editor_workspace_without_active_document(self):
+        import win32gui
+        from core.project_manager import BASE_DIR
+        def frame(h,attr,buf,size):
+            buf._obj.right,buf._obj.bottom = 600,400
+            return 0
+        with patch.object(detector,"physical",nullcontext),patch.object(detector,"desktop_check"), \
+             patch.object(detector,"identity",return_value=(9,"Code.exe")), \
+             patch.object(detector,"island",return_value=False), \
+             patch.object(win32gui,"GetForegroundWindow",return_value=41), \
+             patch.object(win32gui,"IsWindow",return_value=True), \
+             patch.object(win32gui,"GetWindowText",return_value=BASE_DIR.name+" - Visual Studio Code"), \
+             patch.object(win32gui,"IsIconic",return_value=False), \
+             patch.object(win32gui,"IsWindowVisible",return_value=True),patch("psutil.Process") as proc, \
+             patch.object(detector,"monitors",return_value=[]),patch("win32api.MonitorFromWindow"), \
+             patch("win32api.GetMonitorInfo",return_value={"Device":"a"}), \
+             patch.object(detector.c.windll.dwmapi,"DwmGetWindowAttribute",side_effect=frame):
+            proc.return_value.cwd.return_value=str(BASE_DIR.parent)
+            self.assertEqual(detector.active()["project"],"ORION")
+
+    def test_monitor_change_is_rejected(self):
+        from core.vision.monitor_manager import bounds
+        with self.assertRaises(PermissionError):
+            bounds("active_window",window(monitor="DISPLAY2",monitors=[
+                dict(device="DISPLAY1",bounds=(0,0,600,400))]))
+
     def test_browsers(self):
         for exe in privacy.CFG["browser_analysis"]["supported_browsers"]:
             privacy.authorize(exe,"Bookkeeper documentation")
@@ -53,7 +112,7 @@ class Intelligence(unittest.TestCase):
         with patch.object(detector,"physical",nullcontext),patch.object(detector,"desktop_check"), \
              patch.object(detector,"identity",return_value=(9,"chrome.exe")), \
              patch.object(detector,"island",side_effect=lambda h:h==99), \
-             patch.object(gui,"GetForegroundWindow",side_effect=[41,99,99]), \
+             patch.object(gui,"GetForegroundWindow",side_effect=[41,41,99,99,99]), \
              patch.object(gui,"IsWindow",side_effect=[True,True,False]), \
              patch.object(gui,"GetWindowText",return_value="Guide"),patch.object(gui,"IsIconic",return_value=False), \
              patch.object(gui,"IsWindowVisible",return_value=True),patch("psutil.Process") as proc, \

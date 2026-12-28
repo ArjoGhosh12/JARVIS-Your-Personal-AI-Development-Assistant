@@ -33,6 +33,12 @@ def response(data):
 def install(app):
     manager = Manager()
     app.state.vision = manager
+
+    @app.on_event("shutdown")
+    def close_vision():
+        manager.stop(clear=True)
+        manager.pool.shutdown(wait=True, cancel_futures=True)
+
     router = APIRouter(prefix="/api/vision",dependencies=[Depends(verify_memory_access)])
 
     @router.get("/status")

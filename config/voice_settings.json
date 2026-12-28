@@ -1,6 +1,5 @@
 {
     "enabled": true,
-
     "audio": {
         "sample_rate": 16000,
         "channels": 1,
@@ -10,15 +9,15 @@
         "pre_buffer_seconds": 0.5,
         "noise_reduction": false
     },
-
     "wake_word": {
         "enabled": true,
-        "phrase": "Hey Jarvis",
-        "model": "hey_jarvis",
+        "phrase": "Hey Orion",
+        "model": "windows_phrase",
+        "custom_model": "models/hey_orion.onnx",
+        "validated_sha256": "",
         "confidence_threshold": 0.4,
         "cooldown_seconds": 2
     },
-
     "vad": {
         "enabled": true,
         "adaptive_threshold": true,
@@ -26,7 +25,6 @@
         "silence_duration_seconds": 2,
         "maximum_recording_seconds": 45
     },
-
     "speech_recognition": {
         "engine": "faster_whisper",
         "model": "small",
@@ -39,14 +37,12 @@
         "streaming_preview": false,
         "contextual_vocabulary": true
     },
-
     "conversation": {
         "continuous_mode": true,
         "follow_up_timeout_seconds": 20,
         "maximum_context_turns": 6,
         "automatic_standby": true
     },
-
     "speech": {
         "engine": "edge_tts",
         "voice": "en-GB-RyanNeural",
@@ -56,7 +52,6 @@
         "interruptible": true,
         "offline_fallback": true
     },
-
     "barge_in": {
         "enabled": true,
         "require_wake_word": false,
@@ -68,10 +63,10 @@
         "stop_phrases": [
             "stop",
             "stopped",
-            "jarvis stopped",
+            "orion stopped",
+            "orion stop",
+            "orion stop screen analysis",
             "stop screen analysis",
-            "jarvis stop screen analysis",
-            "jarvis stop",
             "stop speaking",
             "be quiet",
             "that's enough",
@@ -85,13 +80,11 @@
         "minimum_confidence": 0.84,
         "stop_hotkey": ""
     },
-
     "telemetry": {
         "enabled": true,
         "waveform_enabled": true,
         "maximum_updates_per_second": 15
     },
-
     "privacy": {
         "store_raw_audio": false,
         "store_transcripts": false,

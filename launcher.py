@@ -1,3 +1,4 @@
+from core import identity as brand
 import sys
 import time
 import subprocess
@@ -9,7 +10,7 @@ from desktop.session_lock import SessionLock
 BASE_DIR = Path(__file__).resolve().parent
 
 def main():
-    lock = SessionLock(r"Local\ArjoJarvisDashboard")
+    lock = SessionLock(r"Local\ArjoOrionDashboard")
     if not lock.acquired:
         lock.close()
         return
@@ -28,10 +29,10 @@ def main():
                 if time.monotonic() >= deadline:
                     raise RuntimeError("Backend unavailable. See logs/island.log.")
                 time.sleep(0.5)
-        webview.create_window("J.A.R.V.I.S. — Mark VI", BASE_URL,
+        webview.create_window(brand.TITLE, BASE_URL,
                               width=1280, height=850, min_size=(850, 600),
                               background_color="#02080e")
-        webview.start(gui="edgechromium", debug=False)
+        webview.start(gui="edgechromium", debug=False, icon=str(brand.ICON))
     finally:
         lock.close()
 

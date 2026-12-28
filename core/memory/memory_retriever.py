@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import json
 import re
 
@@ -212,7 +213,7 @@ class MemoryRetriever:
             "what", "which", "where", "when",
             "how", "does", "about", "tell",
             "show", "remember", "the", "and",
-            "for", "with", "normally", "jarvis",
+            "for", "with", "normally", brand.NAME.lower(),
             "my", "me", "you", "use"
         }
 

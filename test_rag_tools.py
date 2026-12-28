@@ -32,7 +32,7 @@ registered = {
 
 print("=" * 65)
 
-print("JARVIS RAG INTEGRATION TEST")
+print("ORION RAG INTEGRATION TEST")
 
 print("=" * 65)
 
@@ -60,17 +60,17 @@ for name in sorted(EXPECTED_TOOLS):
 
 QUERIES = [
 
-    "Index my Jarvis project",
+    "Index my Orion project",
 
     "List my indexed projects",
 
-    "Show the index status of Jarvis",
+    "Show the index status of Orion",
 
     "Explain how FloodWatch generates predictions",
 
     "How does VisionDrive calculate collision risk?",
 
-    "Semantic search Jarvis for approval handling"
+    "Semantic search Orion for approval handling"
 ]
 
 

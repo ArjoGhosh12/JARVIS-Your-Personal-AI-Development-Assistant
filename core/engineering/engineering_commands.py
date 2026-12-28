@@ -1,3 +1,4 @@
+from core import identity as brand
 import re
 import time
 import webbrowser
@@ -7,7 +8,7 @@ URL = "http://127.0.0.1:8765/engineering"
 
 
 def match(text):
-    cmd = re.sub(r"^(?:hey )?jarvis[,\s]+", "", " ".join(text.lower().split())).rstrip(".?!")
+    cmd = re.sub(brand.PREFIX, "", " ".join(text.lower().split())).rstrip(".?!")
     if re.fullmatch(r"(?:analy[sz]e (?:my )?.+ project|create an implementation plan for .+|"
                     r"inspect the backend architecture|find the cause of this development error|"
                     r"review my uncommitted changes|show (?:the )?(?:proposed changes|test results)|"

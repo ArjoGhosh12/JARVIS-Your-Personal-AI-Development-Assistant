@@ -36,7 +36,7 @@ def print_json(data):
 def main():
 
     print("=" * 70)
-    print("JARVIS MEMORY MANAGER TEST")
+    print("ORION MEMORY MANAGER TEST")
     print("=" * 70)
 
     with tempfile.TemporaryDirectory() as directory:

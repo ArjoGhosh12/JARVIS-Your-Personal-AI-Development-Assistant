@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import re
 
 
@@ -47,10 +48,8 @@ CORRECTIONS = {
         "node j s"
     ],
 
-    "jarvis": [
-        "jar ves",
-        "jar viss"
-    ]
+    brand.NAME.lower(): [brand.DISPLAY, "o r i o n"],
+
 }
 
 

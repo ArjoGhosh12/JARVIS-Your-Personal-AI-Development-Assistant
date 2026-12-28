@@ -1,7 +1,9 @@
+from core import identity as brand
 import webbrowser
 from concurrent.futures import ThreadPoolExecutor
 from . import window_detector,ocr_engine
 from .privacy_controller import CFG
+from .intent_classifier import normalize
 
 
 def ask_voice(engine, command, action):
@@ -14,8 +16,8 @@ def ask_voice(engine, command, action):
     interrupted = False
     try:
         detector = StopDetector(dict(engine.cfg["barge_in"],
-            stop_phrases=["stop","stopped","jarvis stop","jarvis stopped",
-                          "stop screen analysis","jarvis stop screen analysis"],
+            stop_phrases=["stop","stopped",brand.NAME.lower()+" stop",brand.NAME.lower()+" stopped",
+                          brand.NAME.lower()+" stop screen analysis","stop screen analysis"],
             detection_window_ms=2400))
         detector.begin("")
         while not result.done():
@@ -41,6 +43,8 @@ def diagnostics(manager):
 
 def handle(manager,action,text,agent):
     try:
+        if action=="clarify":
+            return "Do you want a summary of the active window or help with a display setting?"
         if action=="dashboard":
             webbrowser.open("http://127.0.0.1:8765/vision")
             return "Opening Vision."
@@ -53,9 +57,11 @@ def handle(manager,action,text,agent):
             return f"Local OCR available: {info['tesseract']}. Verified external model: {bool(info['verified'])}."
         if action in ("clear","cancel"):
             return manager.stop(action=="clear")
-        if action=="capture" and "refresh your screen context" in text.lower():
+        if action=="capture" and "refresh" in text.lower():
             action = "refresh"
-        scope = {"mode":"primary"} if "monitor" in text.lower() else None
+        scope = {"mode":"primary"} if normalize(text) in (
+            "capture primary monitor", "capture my monitor", "summarize my monitor",
+            "what is on my monitor") else {"mode":"active_window"}
         return manager.start(action,text[:300],scope=scope,agent=agent).result(timeout=48)
     except TimeoutError:
         manager.stop()
@@ -63,5 +69,8 @@ def handle(manager,action,text,agent):
     except PermissionError as exc:
         from .capture_diagnostics import reason
         return reason(exc,"identifying application")
-    except Exception:
-        return "Vision busy or unavailable. Check focus and diagnostics."
+    except Exception as exc:
+        if isinstance(exc, RuntimeError) and str(exc) == "Busy":
+            return "Screen analysis is busy. Wait a moment before retrying."
+        from .capture_diagnostics import reason
+        return reason(exc,"starting screen analysis")

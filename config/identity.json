@@ -1,0 +1,26 @@
+{
+    "name": "ORION",
+    "display_name": "O.R.I.O.N.",
+    "full_name": "Operational Reasoning and Intelligent Orchestration Network",
+    "tagline": "Beyond assistance. Intelligent orchestration.",
+    "motto": "Perceive. Reason. Orchestrate.",
+    "wake_word": "Hey Orion",
+    "user_title": "sir",
+    "greeting": "{salutation}, {title}. {name} online. Awaiting your instructions.",
+    "dashboard_title": "O.R.I.O.N. Command Center",
+    "theme": {
+        "primary_color": "#38D9FF",
+        "secondary_color": "#67E8F9",
+        "background_color": "#050A11",
+        "surface_color": "#0B1520",
+        "success_color": "#4ADE80",
+        "warning_color": "#FBBF24",
+        "error_color": "#F87171"
+    },
+    "branding": {
+        "show_full_name": true,
+        "show_tagline": true,
+        "show_motto": true,
+        "icon_path": "assets/orion.ico"
+    }
+}

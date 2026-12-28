@@ -43,7 +43,7 @@ class DeliveryTests(unittest.TestCase):
         from core.productivity.reminder_manager import ReminderManager
         database = ProductivityDatabase(self.db.path.with_name("command.db"))
         with patch("core.productivity.productivity_tools.reminder_manager", ReminderManager(database)):
-            reply = handle_productivity_command("Hey Jarvis, remind me to drink water in 1 minute")
+            reply = handle_productivity_command("Hey Orion, remind me to drink water in 1 minute")
         self.assertIn("drink water", reply)
         stored = database.fetch_one("SELECT * FROM reminders")
         due = datetime.fromisoformat(stored["scheduled_at"])
@@ -123,7 +123,7 @@ class DeliveryTests(unittest.TestCase):
         app.include_router(api.router)
         path = "/api/productivity/notifications"
         key = "x" * 40
-        with patch.dict(os.environ, JARVIS_MEMORY_KEY=key), patch.object(api, "delivery", self.manager):
+        with patch.dict(os.environ, ORION_MEMORY_KEY=key), patch.object(api, "delivery", self.manager):
             local = TestClient(app, client=("127.0.0.1", 1234))
             self.assertEqual(local.get(path + "/active").status_code, 401)
             headers = {"X-Memory-Key": key}
@@ -138,7 +138,7 @@ class DeliveryTests(unittest.TestCase):
             self.assertEqual(local.post(endpoint + "/snooze").status_code, 200)
 
     def test_offline(self):
-        with patch.dict(os.environ, JARVIS_MEMORY_KEY="x" * 40):
+        with patch.dict(os.environ, ORION_MEMORY_KEY="x" * 40):
             client = NotificationClient("voice")
         with patch.object(client.session, "request", side_effect=requests.ConnectionError) as request:
             self.assertIsNone(client.poll())

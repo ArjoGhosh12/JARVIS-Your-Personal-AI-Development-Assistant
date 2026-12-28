@@ -28,7 +28,7 @@ def main():
 
     print("=" * 70)
 
-    print("JARVIS MEMORY DATABASE TEST")
+    print("ORION MEMORY DATABASE TEST")
 
     print("=" * 70)
 

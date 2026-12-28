@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import re
 
 from core.productivity.productivity_tools import (
@@ -11,6 +12,7 @@ from core.productivity.productivity_tools import (
 # ==========================================================
 
 TOOL_GROUPS = {
+    "vision": {"handle", "diagnostics"},
 
     "desktop": {
         "open_app",
@@ -123,7 +125,7 @@ KEYWORDS = {
         "projects",
         "floodwatch",
         "visiondrive",
-        "jarvis",
+        brand.NAME.lower(),
         "cuda",
         "copilot",
         "workspace",
@@ -433,6 +435,9 @@ def select_tools(command, all_tools):
         str(command).casefold().split()
     )
 
+    from core.vision.vision_commands import match
+    if match(command):
+        return filter_tools(all_tools, TOOL_GROUPS["vision"])
     selected_groups = set()
 
     explicit_browser_request = any(

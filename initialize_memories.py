@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import json
 
 from core.memory.memory_manager import (
@@ -33,32 +34,32 @@ MEMORIES = [
 
     {
         "content": (
-            "JARVIS is a personal AI development "
+            f"{brand.NAME} is a personal AI development "
             "assistant with voice interaction, "
             "desktop automation and codebase RAG."
         ),
-        "project": "JARVIS",
+        "project": "ORION",
         "importance": 0.95
     },
 
     {
         "content": (
-            "First activate the jarvis Conda "
+            "First activate the orion Conda "
             "environment, then execute "
-            "start_island.bat to launch JARVIS."
+            f"start_island.bat to launch {brand.NAME}."
         ),
         "memory_type": "procedural",
-        "project": "JARVIS",
+        "project": "ORION",
         "importance": 0.90
     },
 
     {
         "content": (
-            "JARVIS uses Faster Whisper for "
+            f"{brand.NAME} uses Faster Whisper for "
             "speech recognition and Edge TTS "
             "for speech synthesis."
         ),
-        "project": "JARVIS",
+        "project": "ORION",
         "importance": 0.85
     }
 ]
@@ -70,11 +71,11 @@ PREFERENCES = [
 
     ("operating_system", "Windows 11", "system"),
 
-    ("assistant_name", "JARVIS", "assistant"),
+    ("assistant_name", brand.NAME, "assistant"),
 
     ("preferred_browser", "Zen Browser", "software"),
 
-    ("default_environment", "jarvis", "development"),
+    ("default_environment", "orion", "development"),
 
     ("response_style", "concise and technical", "assistant")
 ]
@@ -82,7 +83,7 @@ PREFERENCES = [
 
 def main():
 
-    print("INITIALIZING JARVIS MEMORIES")
+    print(f"INITIALIZING {brand.NAME} MEMORIES")
 
     for memory in MEMORIES:
 

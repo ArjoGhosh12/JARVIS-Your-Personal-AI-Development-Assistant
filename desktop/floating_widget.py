@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import json
 import math
 import webbrowser
@@ -283,7 +284,7 @@ class ArcReactor(QWidget):
         painter.drawText(
             QRectF(-40, -15, 80, 30),
             Qt.AlignmentFlag.AlignCenter,
-            "JARVIS"
+            brand.NAME
         )
 
         painter.end()
@@ -352,10 +353,10 @@ class ArcReactor(QWidget):
 
 
 # ==========================================
-# FLOATING JARVIS WINDOW
+# FLOATING ORION WINDOW
 # ==========================================
 
-class FloatingJarvis(QWidget):
+class FloatingOrion(QWidget):
 
     toggle_requested = Signal()
 
@@ -367,7 +368,7 @@ class FloatingJarvis(QWidget):
         self.request_pending = False
 
         self.setWindowTitle(
-            "JARVIS Floating Assistant"
+            brand.NAME+" Floating Assistant"
         )
 
         self.setWindowFlags(
@@ -511,7 +512,7 @@ class FloatingJarvis(QWidget):
         )
 
         title = QLabel(
-            "J.A.R.V.I.S. / MARK VI"
+            brand.DISPLAY
         )
 
         title.setStyleSheet("""

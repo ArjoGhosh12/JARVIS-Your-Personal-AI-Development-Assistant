@@ -1,23 +1,26 @@
 
+from core import identity as brand
 import sys
 import keyboard
 
 from PySide6.QtWidgets import QApplication
 
-from desktop.floating_widget import FloatingJarvis
+from desktop.floating_widget import FloatingOrion
 
 
 def main():
 
     app = QApplication(sys.argv)
+    from PySide6.QtGui import QIcon
+    app.setWindowIcon(QIcon(str(brand.ICON)))
 
     app.setApplicationName(
-        "JARVIS Floating Assistant"
+        brand.NAME+" Floating Assistant"
     )
 
     app.setQuitOnLastWindowClosed(False)
 
-    widget = FloatingJarvis()
+    widget = FloatingOrion()
 
     widget.show()
 

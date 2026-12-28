@@ -44,7 +44,7 @@ def main():
 
     print("=" * 65)
 
-    print("JARVIS MEMORY CONSOLIDATION TEST")
+    print("ORION MEMORY CONSOLIDATION TEST")
 
     print("=" * 65)
 

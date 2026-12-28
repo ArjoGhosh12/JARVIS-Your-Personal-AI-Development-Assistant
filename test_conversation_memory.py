@@ -30,7 +30,7 @@ from core.memory.conversation_context import (
 def main():
 
     print("=" * 70)
-    print("JARVIS CONVERSATION MEMORY TEST")
+    print("ORION CONVERSATION MEMORY TEST")
     print("=" * 70)
 
     with tempfile.TemporaryDirectory() as directory:

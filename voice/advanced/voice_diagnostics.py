@@ -4,8 +4,9 @@ from .voice_commands import load, save
 
 
 def summary(d):
+    from core.identity import NAME
     warning = "Clipping detected during calibration. " if d.get("calibration_clipped") else ""
-    return (f"{warning}Microphone {d.get('quality','unknown')}. "
+    return (f"{NAME} voice diagnostics. {warning}Microphone {d.get('quality','unknown')}. "
             f"Ambient level {d.get('ambient',0):.4f}. "
             f"Transcription {d.get('latency_ms',0)} milliseconds. "
             f"CPU {d.get('cpu',0)} percent. Memory {d.get('rss_mb',0)} megabytes.")

@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import os
 from pathlib import Path
 
@@ -6,7 +7,7 @@ import requests
 from dotenv import dotenv_values
 
 
-class JarvisAssistant:
+class OrionAssistant:
 
     def __init__(self):
 
@@ -15,8 +16,8 @@ class JarvisAssistant:
         self.session = requests.Session()
         self.session.trust_env = False
         self.voice = False
-        self.memory_key = os.getenv("JARVIS_MEMORY_KEY") or dotenv_values(
-            Path(__file__).resolve().parents[1] / ".env").get("JARVIS_MEMORY_KEY")
+        self.memory_key = os.getenv("ORION_MEMORY_KEY") or dotenv_values(
+            Path(__file__).resolve().parents[1] / ".env").get("ORION_MEMORY_KEY")
 
     def ask(self, command, *, context=None):
 
@@ -26,7 +27,7 @@ class JarvisAssistant:
 
                 f"{self.base_url}/chat",
                 headers={**({"X-Memory-Key": self.memory_key} if self.memory_key else {}),
-                         **({"X-Jarvis-Voice": "1"} if self.voice else {})},
+                         **({"X-Orion-Voice": "1"} if self.voice else {})},
                 allow_redirects=False,
 
                 json={
@@ -46,7 +47,7 @@ class JarvisAssistant:
 
             return {
                 "reply": (
-                    "Sir, the Jarvis backend "
+                    f"Sir, the {brand.NAME} backend "
                     "is currently offline."
                 )
             }
@@ -54,7 +55,7 @@ class JarvisAssistant:
         except Exception as error:
 
             return {
-                "reply": f"An error occurred: {error}"
+                "reply": "The backend request failed. Check the connection and local access settings."
             }
 
     def confirm(self, confirmation_id):
@@ -80,7 +81,7 @@ class JarvisAssistant:
         except Exception as error:
 
             return {
-                "reply": f"Execution failed: {error}"
+                "reply": "I could not verify the result. Check the dashboard before repeating the operation."
             }
 
     def reject(self, confirmation_id):
@@ -99,7 +100,7 @@ class JarvisAssistant:
 
 if __name__ == "__main__":
 
-    assistant = JarvisAssistant()
+    assistant = OrionAssistant()
 
     while True:
 
@@ -110,4 +111,4 @@ if __name__ == "__main__":
 
         response = assistant.ask(command)
 
-        print("JARVIS:", response)
+        print(brand.NAME+":", response)

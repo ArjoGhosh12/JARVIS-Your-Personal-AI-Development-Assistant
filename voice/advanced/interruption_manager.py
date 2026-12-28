@@ -1,4 +1,5 @@
 """Playback-only phrase recognition on the existing 16 kHz microphone reader."""
+from core import identity as brand
 from collections import deque
 from pathlib import Path
 import math
@@ -17,7 +18,7 @@ def allowed(cfg, text):
     barge = cfg["barge_in"]
     return (barge["enabled"] and cfg["speech"]["interruptible"]
             and barge["listen_during_playback"]
-            and not (barge["require_wake_word"] and "jarvis" in words(text).split()))
+            and not (barge["require_wake_word"] and brand.NAME.lower() in words(text).split()))
 
 
 class WindowsGrammar:
@@ -73,8 +74,24 @@ class StopDetector:
 
     def begin(self, response):
         self.reference = " " + words(format_for_speech(response)) + " "
+        self.response_tokens = self.reference.split()
+        self.elapsed = None
+        self.cooldown = 0
+        self.levels = deque(maxlen=24)
+        self.last_probe = 0
         self.ring.clear()
         self.voiced = 0
+
+    def playback_position(self, started_at, captured):
+        # Approximate spoken position, allowing for startup and variable pace.
+        # This is a lexical echo guard, not acoustic echo cancellation.
+        if started_at is None:
+            self.reference = ""
+            return
+        self.elapsed = max(0, captured - started_at)
+        tokens = self.response_tokens
+        self.reference = " " + " ".join(tokens[max(0, int(self.elapsed*1.6)-5):
+                                               int(self.elapsed*4)+5]) + " "
 
     def matches(self, text, confidence):
         phrase = words(text)
@@ -93,18 +110,30 @@ class StopDetector:
         if time.monotonic() < self.cooldown:
             return False
         self.ring.append(block)
+        # Track steady speaker bleed. A nearby voice can rise above it even
+        # when the room never falls below the calibrated silence threshold.
+        # Exclude the current second so a multiword command cannot raise its
+        # own detection threshold.
+        if self.cfg["echo_suppression"] and len(self.levels) == self.levels.maxlen:
+            threshold = max(threshold, sorted(list(self.levels)[:12])[3]*1.45)
+        self.levels.append(rms)
         active = rms >= threshold
         if active:
             self.voiced += 80
-        # Require one quiet block before committing a short word. Trim to
-        # consistent acoustic boundaries so block alignment does not influence
-        # the recognizer's choice between e.g. "stop" and "stopped".
-        if active or not self.voiced:
+        # Probe ongoing speech with synthetic endpoint silence as well as
+        # natural endpoints. Skip flat DC / constant-level input.
+        if not self.voiced:
             return False
-        duration, self.voiced = self.voiced, 0
+        duration = self.voiced
+        if active:
+            if duration < 320 or duration-self.last_probe < 160 or np.ptp(block) == 0:
+                return False
+            self.last_probe = duration
+        else:
+            self.voiced = self.last_probe = 0
         if duration < self.cfg["minimum_speech_duration_ms"]:
             return False
-        samples = np.concatenate(self.ring)
+        samples = np.concatenate(list(self.ring)[-(duration//80+2):])
         peaks = np.flatnonzero(np.abs(samples.astype(np.int32)) > max(450, threshold*65536))
         if not peaks.size:
             return False

@@ -1,4 +1,6 @@
 fastapi
+jsonschema
+pythonnet
 uvicorn[standard]
 groq
 psutil

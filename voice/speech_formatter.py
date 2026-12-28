@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import re
 import html
 import unicodedata
@@ -58,8 +59,8 @@ PRONUNCIATIONS = {
     "HuggingFace": "Hugging Face",
     "FloodWatch": "Flood Watch",
     "VisionDrive": "Vision Drive",
-    "J.A.R.V.I.S.": "Jarvis",
-    "JARVIS": "Jarvis",
+    brand.DISPLAY: brand.NAME.title(),
+    brand.NAME: brand.NAME.title(),
     "Arjo": "Arjo",
     "IIT": "I I T",
     "IITs": "I I T's",

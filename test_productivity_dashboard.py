@@ -26,7 +26,7 @@ class DashboardTests(unittest.TestCase):
         config = root / "settings.json"
         config.write_bytes(database.CONFIG_PATH.read_bytes())
         self.use(patch.object(database, "CONFIG_PATH", config))
-        self.use(patch.dict(os.environ, JARVIS_MEMORY_KEY="x"*40))
+        self.use(patch.dict(os.environ, ORION_MEMORY_KEY="x"*40))
         self.db = database.ProductivityDatabase(root/"fixture.db")
         service = dashboard_service.Dashboard(self.db)
         engine = BriefingScheduler(self.db)
@@ -143,7 +143,7 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.client.post(D+"tasks",json={"title":" "}).status_code,422)
         self.assertEqual(destination("Open my daily briefing."),"briefing")
         self.assertIsNone(destination("Show my daily briefing"))
-        self.assertEqual(destination("Hey Jarvis, show my task manager."),"tasks")
+        self.assertEqual(destination("Hey Orion, show my task manager."),"tasks")
 
     def test_upgrade(self):
         self.task()

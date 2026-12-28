@@ -1,6 +1,6 @@
 {
     "enabled": true,
-    "database_path": "storage/jarvis_proactive.db",
+    "database_path": "storage/orion_proactive.db",
     "monitor_interval_seconds": 30,
     "event_retention_days": 30,
     "maximum_events_per_cycle": 20,

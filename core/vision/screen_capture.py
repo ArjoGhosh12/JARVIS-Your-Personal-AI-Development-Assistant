@@ -1,16 +1,21 @@
+from core import identity as brand
 import time
 from .monitor_manager import physical, bounds
 from .window_detector import active, guard
+from .capture_diagnostics import VisionError, stage
 
 
 def capture(window, mode="active_window", index=0, region=None, cancel=None):
     import mss, win32gui as gui
     from PIL import Image, ImageDraw
     with physical():
-        box = bounds(mode, window, index, region)
+        with stage("TARGET_WINDOW_VALIDATION"):
+            box = bounds(mode, window, index, region)
         x,y,w,h = box
-        primary = window["monitors"][0]["bounds"]
-        badge = gui.CreateWindowEx(0x08000088, "STATIC", "  JARVIS  •  CAPTURING SCREEN",
+        primary = next((m["bounds"] for m in window["monitors"]
+                        if m.get("device") and m["device"] == window.get("monitor")),
+                       window["monitors"][0]["bounds"])
+        badge = gui.CreateWindowEx(0x08000088, "STATIC", f"  {brand.NAME}  •  CAPTURING SCREEN",
                                    0x80000000, primary[0],primary[1],260,26,0,0,0,None)
         try:
             gui.ShowWindow(badge, 4)
@@ -21,7 +26,7 @@ def capture(window, mode="active_window", index=0, region=None, cancel=None):
             try:
                 session = mss.mss()
             except Exception as exc:
-                raise PermissionError("MSS initialization failed") from exc
+                raise VisionError("MSS initialization failed.") from exc
             with session as camera:
                 target = window["hwnd"] if mode=="active_window" else None
                 masks = guard(box,target,badge)
@@ -35,7 +40,7 @@ def capture(window, mode="active_window", index=0, region=None, cancel=None):
                 try:
                     shot = camera.grab((x,y,x+w,y+h))
                 except Exception as exc:
-                    raise PermissionError("MSS could not capture the selected bounds") from exc
+                    raise VisionError("MSS could not capture the selected bounds.") from exc
                 masks += guard(box,target,badge)
                 if active()!=window:
                     raise PermissionError("Target changed")

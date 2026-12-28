@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import subprocess
 import sys
 import time
@@ -41,13 +42,13 @@ class ProcessManager:
             print("Backend already running.")
             return
 
-        print("Starting JARVIS backend...")
+        print(f"Starting {brand.NAME} backend...")
 
         self.backend = subprocess.Popen(
             [
                 sys.executable,
                 "-u",
-                str(BASE_DIR / "jarvis.py")
+                str(BASE_DIR / "orion.py")
             ],
             cwd=str(BASE_DIR)
         )
@@ -143,11 +144,11 @@ class ProcessManager:
 
     def stop_all(self):
 
-        print("Shutting down JARVIS...")
+        print(f"Shutting down {brand.NAME}...")
 
         self.stop_voice_engine()
         self.stop_process(self.backend)
 
         self.backend = None
 
-        print("JARVIS systems terminated.")
+        print(brand.NAME+" systems terminated.")

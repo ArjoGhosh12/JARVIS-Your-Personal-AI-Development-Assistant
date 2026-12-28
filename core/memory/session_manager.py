@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import uuid
 import threading
 
@@ -59,7 +60,7 @@ class SessionManager:
 
         title = (
             str(title).strip()[:200]
-            or "JARVIS Conversation"
+            or brand.NAME+" Conversation"
         )
 
         with self.db.transaction(

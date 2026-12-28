@@ -52,5 +52,7 @@ def analyze(ctx,question):
         basis = a.get("source","")
         if basis=="Visible OCR only":
             basis = "I could only check visible text, which may be incomplete."
-        return " ".join([explanation,basis,*a["findings"][:5]]).strip()
+        file = items.get("active_file")
+        intro = f"Active file {file} ({items.get('language') or 'language unknown'})." if file else ""
+        return " ".join([intro,explanation,basis,*a["findings"][:5]]).strip()
     return " ".join([a["summary"],*limitations[:2]])

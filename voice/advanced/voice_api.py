@@ -26,6 +26,7 @@ class Snapshot(BaseModel):
     quality: str = ""
     active: bool = False
     wake_score: float = 0
+    wake_phrase: str = ""
     duration: float = 0
     latency_ms: int = 0
     avg_logprob: float | None = None

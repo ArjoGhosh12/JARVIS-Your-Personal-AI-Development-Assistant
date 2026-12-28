@@ -2,7 +2,7 @@ import re
 from . import browser_analyzer, editor_analyzer, file_explorer_analyzer
 from .error_analyzer import evidence
 
-APPS = {"chrome.exe":"Google Chrome","msedge.exe":"Microsoft Edge","brave.exe":"Brave",
+APPS = {"powershell.exe":"PowerShell","pwsh.exe":"PowerShell","cmd.exe":"Command Prompt","chrome.exe":"Google Chrome","msedge.exe":"Microsoft Edge","brave.exe":"Brave",
         "zen.exe":"Zen Browser","firefox.exe":"Firefox","explorer.exe":"File Explorer",
         "code.exe":"Visual Studio Code","devenv.exe":"Visual Studio","idea64.exe":"IntelliJ IDEA",
         "pycharm64.exe":"PyCharm","windowsterminal.exe":"Windows Terminal","winword.exe":"Word"}

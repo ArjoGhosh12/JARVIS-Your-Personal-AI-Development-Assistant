@@ -24,7 +24,7 @@ def main():
 
         print("""
 ========================================
-        JARVIS DEVELOPER CONSOLE
+        ORION DEVELOPER CONSOLE
 ========================================
 
 1. List configured services

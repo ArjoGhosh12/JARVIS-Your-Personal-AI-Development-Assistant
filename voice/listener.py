@@ -1,10 +1,11 @@
 
 from voice.wake_word import WakeWordDetector
+from core import identity as brand
 from voice.audio_recorder import AudioRecorder
 from voice.speech_to_text import transcribe
 
 
-class JarvisListener:
+class OrionListener:
 
     def __init__(self):
 
@@ -22,7 +23,7 @@ class JarvisListener:
 
         self.wake_word.wait_for_wake_word()
 
-        print("\nJARVIS ACTIVATED")
+        print("\n"+brand.NAME+" ACTIVATED")
 
         audio = self.recorder.record()
 
@@ -38,7 +39,7 @@ class JarvisListener:
     def run(self):
 
         print("\n" + "=" * 50)
-        print("       J.A.R.V.I.S. VOICE ENGINE")
+        print(brand.DISPLAY+" VOICE ENGINE")
         print("=" * 50)
 
         while True:
@@ -56,7 +57,7 @@ class JarvisListener:
 
             except KeyboardInterrupt:
 
-                print("\nJARVIS shutting down.")
+                print("\n"+brand.NAME+" shutting down.")
                 break
 
             except Exception as error:
@@ -66,5 +67,5 @@ class JarvisListener:
 
 if __name__ == "__main__":
 
-    jarvis = JarvisListener()
-    jarvis.run()
+    orion = OrionListener()
+    orion.run()

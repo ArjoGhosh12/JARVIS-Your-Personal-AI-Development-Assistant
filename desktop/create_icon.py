@@ -57,7 +57,7 @@ draw.ellipse(
 )
 
 image.save(
-    ASSETS / "jarvis.ico",
+    ASSETS / "orion_classic.ico",
     sizes=[
         (16, 16),
         (32, 32),
@@ -68,4 +68,4 @@ image.save(
     ]
 )
 
-print("JARVIS icon created successfully.")
+print("ORION icon created successfully.")

@@ -148,9 +148,9 @@ class Voice(unittest.TestCase):
         self.cfg["barge_in"]["enabled"] = False
         self.assertFalse(allowed(self.cfg, "hello"))
         self.cfg["barge_in"]["enabled"] = True
-        self.assertTrue(allowed(self.cfg, "Hey Jarvis"))
+        self.assertTrue(allowed(self.cfg, "Hey Orion"))
         self.cfg["barge_in"]["require_wake_word"] = True
-        self.assertFalse(allowed(self.cfg, "Hey Jarvis"))
+        self.assertFalse(allowed(self.cfg, "Hey Orion"))
         self.assertTrue(allowed(self.cfg, "hello"))
 
     def test_delivery(self):
@@ -165,7 +165,7 @@ class Voice(unittest.TestCase):
 
     def test_approval(self):
         import main
-        app = object.__new__(main.Jarvis)
+        app = object.__new__(main.Orion)
         app.cfg = self.cfg
         app.interrupted = False
         app.status = app.speak = Mock()
@@ -181,7 +181,7 @@ class Voice(unittest.TestCase):
     def test_authenticated_metrics(self):
         app = FastAPI()
         app.include_router(router)
-        with patch.dict(os.environ, JARVIS_MEMORY_KEY="x"*32):
+        with patch.dict(os.environ, ORION_MEMORY_KEY="x"*32):
             c = TestClient(app, client=("127.0.0.1", 123))
             self.assertEqual(c.get("/api/voice/diagnostics").status_code, 401)
             c.headers.update({"X-Memory-Key":"x"*32})
@@ -198,7 +198,7 @@ class Voice(unittest.TestCase):
         app.engine.rate = "+5%"
         with tempfile.TemporaryDirectory() as folder, patch.object(commands,"PATH",Path(folder)/"cfg"):
             commands.save(self.cfg)
-            for instruction in ("Jarvis, speak slower.", "enable interruption mode",
+            for instruction in ("Orion, speak slower.", "enable interruption mode",
                                 "disable continuous conversation"):
                 commands.local(commands.clean(instruction), app)
             updated = commands.load()

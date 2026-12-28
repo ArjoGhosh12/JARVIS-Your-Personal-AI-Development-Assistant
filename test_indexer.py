@@ -170,7 +170,7 @@ def test_incremental(project):
 def main():
 
     parser = argparse.ArgumentParser(
-        description="JARVIS Codebase Indexer"
+        description="ORION Codebase Indexer"
     )
 
     subparsers = parser.add_subparsers(

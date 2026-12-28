@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import re
 
 from core.memory.database import (
@@ -64,7 +65,7 @@ class MemoryCommands:
         text = str(text).strip()
 
         text = re.sub(
-            r"^jarvis[\s,:]+",
+            brand.PREFIX,
             "",
             text,
             flags=re.IGNORECASE

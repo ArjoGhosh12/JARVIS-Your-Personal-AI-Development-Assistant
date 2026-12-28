@@ -176,7 +176,7 @@ class MemoryScheduler:
 
             self.thread = threading.Thread(
                 target=self.worker,
-                name="JarvisMemoryScheduler",
+                name="OrionMemoryScheduler",
                 daemon=True
             )
 

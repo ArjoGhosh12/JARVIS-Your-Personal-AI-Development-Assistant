@@ -1,13 +1,13 @@
 
 import json
 
-from jarvis import TOOLS, FUNCS
+from orion import TOOLS, FUNCS
 from core.developer.discovery import discover_project_summary
 from core.tool_router import select_tools
 
 
 print("=" * 60)
-print("JARVIS BACKEND VALIDATION")
+print("ORION BACKEND VALIDATION")
 print("=" * 60)
 
 print(f"Registered tools: {len(TOOLS)}")
@@ -49,7 +49,7 @@ commands = [
     "Search the internet for Python",
     "Tell me the latest AI news",
     "What is the temperature in London",
-    "Inspect the architecture of JARVIS",
+    "Inspect the architecture of ORION",
     "Give me all my development projects",
     "Open calculator"
 ]

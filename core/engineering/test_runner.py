@@ -7,7 +7,7 @@ from .debugging_agent import diagnose
 
 def proposed_runner(info, root):
     if Path(root) == BASE_DIR:
-        return "JARVIS unittest"
+        return "ORION unittest"
     runners = info.get("runners", [])
     if "pytest" in runners and find_spec("pytest") is not None:
         return "pytest"

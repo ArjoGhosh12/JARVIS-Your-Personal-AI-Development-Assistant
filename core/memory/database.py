@@ -203,7 +203,7 @@ class MemoryDatabase:
 
         configured_path = self.settings.get(
             "database_path",
-            "storage/jarvis_memory.db"
+            "storage/orion_memory.db"
         )
 
         self.path = Path(

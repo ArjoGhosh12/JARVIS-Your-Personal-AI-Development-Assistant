@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import sys
 import time
 import subprocess
@@ -24,22 +25,22 @@ def main():
 
     try:
 
-        print("[JARVIS] Initializing systems...")
+        print(f"[{brand.NAME}] Initializing systems...")
 
         manager.start_all()
 
-        print("[JARVIS] Starting floating assistant...")
+        print(f"[{brand.NAME}] Starting floating assistant...")
 
         floating_process = subprocess.Popen(
             [
                 sys.executable,
                 "-u",
-                str(BASE_DIR / "floating_jarvis.py")
+                str(BASE_DIR / "floating_orion.py")
             ],
             cwd=str(BASE_DIR)
         )
 
-        print("[JARVIS] All systems initialized.")
+        print(f"[{brand.NAME}] All systems initialized.")
 
         while floating_process.poll() is None:
 
@@ -89,7 +90,7 @@ def main():
 
     except KeyboardInterrupt:
 
-        print("[JARVIS] Shutting down...")
+        print(f"[{brand.NAME}] Shutting down...")
 
     except Exception:
 
@@ -101,9 +102,14 @@ def main():
 
         manager.stop_all()
 
-        print("[JARVIS] Shutdown complete.")
+        print(f"[{brand.NAME}] Shutdown complete.")
 
 
 if __name__ == "__main__":
-
-    main()
+    from desktop.session_lock import SessionLock
+    owner = SessionLock(r"Local\ArjoOrionSupervisor")
+    try:
+        if owner.acquired:
+            main()
+    finally:
+        owner.close()

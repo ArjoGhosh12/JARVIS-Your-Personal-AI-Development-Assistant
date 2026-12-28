@@ -10,7 +10,7 @@ from .screen_context import ScreenContext
 from .privacy_controller import CFG
 from .vision_provider import Local, GroqVision, PROMPT
 from .intent_classifier import classify
-from .capture_diagnostics import reason
+from .capture_diagnostics import reason, stage, initialize, VisionError
 
 
 class Manager:
@@ -109,11 +109,11 @@ class Manager:
             previous = ctx if action in ("revisit","plan") else None
             if action in ("revisit","plan") and not previous:
                 return self.finish(job,"Please request a fresh screen capture.")
-            if action=="refresh" and ctx:
-                scope = ctx.scope
             if not previous:
                 self.context.clear()
-            window = window_detector.active()
+            initialize()
+            with stage("FOREGROUND_WINDOW_DETECTION"):
+                window = window_detector.active()
             if previous and (previous.window!=window or previous.scope["mode"]!="active_window"):
                 self.context.clear()
                 return self.finish(job,"Application or document changed. Please select it and capture again.")
@@ -123,19 +123,25 @@ class Manager:
             controls,warnings = [],[]
             if scope["mode"]=="active_window":
                 try:
-                    controls = ui_inspector.inspect(window["hwnd"])
-                except PermissionError:
+                    with stage("UI_AUTOMATION"):
+                        controls = ui_inspector.inspect(window["hwnd"])
+                except (PermissionError, VisionError):
                     raise
-                except Exception:
-                    raise PermissionError("Cannot verify sensitive controls. Select another window")
+                except Exception as exc:
+                    import subprocess
+                    if isinstance(exc, subprocess.TimeoutExpired):
+                        raise VisionError("UI Automation timed out checking sensitive controls.") from exc
+                    raise VisionError("UI Automation could not verify sensitive controls.") from exc
             check("CAPTURING WINDOW")
-            frame = screen_capture.capture(window,cancel=job,**scope)
+            with stage("SCREEN_CAPTURE"):
+                frame = screen_capture.capture(window,cancel=job,**scope)
             check("READING SCREEN")
             image = image_processor.resize(frame)
             del frame
             stamp = time.time()
             try:
-                ocr = ocr_engine.extract(image,window["category"] in ("terminal","editor"))
+                with stage("OCR_EXTRACTION"):
+                    ocr = ocr_engine.extract(image,window["category"] in ("terminal","editor"))
             except Exception:
                 warnings.append("OCR unavailable or timed out. Preview withheld.")
                 ocr = dict(text="",words=[],confidence=None,uncertain=0)
@@ -149,7 +155,8 @@ class Manager:
                 window = dict(window, project=None,title="")
             ctx = ScreenContext(window,scope,ocr,controls,base64.b64encode(jpeg).decode(),
                                 question=question,warnings=" ".join(warnings),timestamp=stamp)
-            ctx.result = Local.answer(ctx,question)
+            with stage("SCREEN_SUMMARIZATION"):
+                ctx.result = Local.answer(ctx,question)
             if previous:
                 ctx.analysis["previous_mode"] = previous.analysis.get("analysis_mode")
                 if classify(question)=="CONTEXTUAL_FOLLOWUP":

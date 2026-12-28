@@ -10,7 +10,7 @@
         "capture_on_request_only": true,
         "continuous_capture": false,
         "save_screenshots": false,
-        "hide_jarvis_overlay": true
+        "hide_orion_overlay": true
     },
 
     "window_detection": {

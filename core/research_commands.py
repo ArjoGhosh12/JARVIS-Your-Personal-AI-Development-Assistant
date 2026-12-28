@@ -1,12 +1,13 @@
 
 import re
+from core.identity import strip_prefix
 
 from core.internet_search import search_news
 
 
 def handle_research_command(text):
 
-    command = text.strip().rstrip(".!?")
+    command = strip_prefix(text).rstrip(".!?")
 
     command = " ".join(command.split())
 

@@ -11,7 +11,7 @@ from core.developer.semantic_search import (
 def main():
 
     parser = argparse.ArgumentParser(
-        description="JARVIS Hybrid Semantic Search"
+        description="ORION Hybrid Semantic Search"
     )
 
     parser.add_argument("project")
@@ -50,7 +50,7 @@ def main():
 
     print("=" * 75)
 
-    print("JARVIS HYBRID SEMANTIC SEARCH")
+    print("ORION HYBRID SEMANTIC SEARCH")
 
     print("=" * 75)
 

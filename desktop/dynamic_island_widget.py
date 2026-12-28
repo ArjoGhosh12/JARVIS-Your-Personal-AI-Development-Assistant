@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -266,7 +267,7 @@ class DynamicIsland(QWidget):
         self.enabled = True
         self.manual_expanded = False
 
-        self.setWindowTitle("JARVIS Dynamic Island")
+        self.setWindowTitle(brand.ISLAND)
 
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
@@ -522,7 +523,7 @@ class DynamicIsland(QWidget):
 
         painter.restore()
 
-        # JARVIS label
+        # Compact name
 
         painter.setPen(color)
 
@@ -537,7 +538,7 @@ class DynamicIsland(QWidget):
         painter.drawText(
             QRectF(42, 0, 75, 38),
             Qt.AlignmentFlag.AlignVCenter,
-            "JARVIS"
+            brand.NAME
         )
 
         # Status label
@@ -879,10 +880,13 @@ class DynamicIsland(QWidget):
     def show_menu(self, position):
 
         menu = QMenu(self)
+        from PySide6.QtWidgets import QMessageBox
+        menu.addAction("About "+brand.NAME, lambda: QMessageBox.about(
+            self,brand.DISPLAY,brand.FULL+"\n\n"+brand.MOTTO+"\n"+brand.TAGLINE))
 
         menu.addAction(
-            "Open Dashboard",
-            lambda: subprocess.Popen(["wscript.exe", str(Path(__file__).resolve().parent.parent / "launch_jarvis.vbs")])
+            "Open "+brand.TITLE,
+            lambda: subprocess.Popen(["wscript.exe", str(Path(__file__).resolve().parent.parent / "launch_orion.vbs")])
         )
 
         menu.addAction(
@@ -900,14 +904,14 @@ class DynamicIsland(QWidget):
                 json={"delay":3 if op=="refresh" else 0}, timeout=2, allow_redirects=False))
 
         menu.addAction(
-            "Hide Dynamic Island",
+            "Hide "+brand.ISLAND,
             self.toggle_visibility
         )
 
         menu.addSeparator()
 
         menu.addAction(
-            "Exit Dynamic Island",
+            "Exit "+brand.ISLAND,
             QApplication.instance().quit
         )
 

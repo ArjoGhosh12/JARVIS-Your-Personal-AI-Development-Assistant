@@ -33,7 +33,7 @@ from core.memory.memory_retriever import (
 def main():
 
     print("=" * 70)
-    print("JARVIS SEMANTIC MEMORY TEST")
+    print("ORION SEMANTIC MEMORY TEST")
     print("=" * 70)
 
     with tempfile.TemporaryDirectory() as directory:
@@ -104,10 +104,10 @@ def main():
 
             {
                 "content": (
-                    "JARVIS uses Faster Whisper "
+                    "ORION uses Faster Whisper "
                     "for speech recognition."
                 ),
-                "project": "JARVIS",
+                "project": "ORION",
                 "importance": 0.85
             },
 
@@ -117,7 +117,7 @@ def main():
                     "environment, then launch "
                     "start_island.bat."
                 ),
-                "project": "JARVIS",
+                "project": "ORION",
                 "memory_type": "procedural",
                 "importance": 0.8
             }

@@ -19,7 +19,7 @@ class NotificationClient:
         self.owner = uuid4().hex
         self.session = requests.Session()
         self.session.trust_env = False
-        key = os.getenv("JARVIS_MEMORY_KEY") or dotenv_values(BASE_DIR / ".env").get("JARVIS_MEMORY_KEY")
+        key = os.getenv("ORION_MEMORY_KEY") or dotenv_values(BASE_DIR / ".env").get("ORION_MEMORY_KEY")
         if key and len(key) >= 32:
             self.session.headers["X-Memory-Key"] = key
         self.lock = threading.Lock()

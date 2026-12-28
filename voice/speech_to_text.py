@@ -52,7 +52,8 @@ def listen(duration=6):
 
 if __name__ == "__main__":
 
-    print("\nJARVIS Voice Recognition Test")
+    from core.identity import NAME
+    print("\n"+NAME+" Voice Recognition Test")
     print("Press Ctrl+C to exit.\n")
 
     try:

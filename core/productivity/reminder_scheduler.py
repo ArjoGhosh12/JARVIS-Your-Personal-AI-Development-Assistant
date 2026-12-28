@@ -596,7 +596,7 @@ class ReminderScheduler:
 
             self.thread = threading.Thread(
                 target=self.worker,
-                name="JarvisReminderScheduler",
+                name="OrionReminderScheduler",
                 daemon=True
             )
 

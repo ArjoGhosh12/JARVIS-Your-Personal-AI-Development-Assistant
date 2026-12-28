@@ -23,6 +23,9 @@ def load_projects():
         projects = json.load(file)
     for key, project in projects.items():
         project.setdefault("name", key)
+        # The registered assistant project moves with its own configuration.
+        if key == "ORION" and project.get("use_workspace_root") is True:
+            project["path"] = str(BASE_DIR)
     return projects
 
 

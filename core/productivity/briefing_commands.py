@@ -1,3 +1,4 @@
+from core import identity as brand
 import re
 
 from .briefing_scheduler import scheduler
@@ -6,7 +7,7 @@ from .briefing_settings import update_settings
 
 def match_command(text):
     text = " ".join(text.casefold().strip().rstrip(".?!").replace("\u2019", "'").split())
-    text = re.sub(r"^(?:hey )?jarvis[, ]+", "", text)
+    text = re.sub(brand.PREFIX, "", text)
     match = re.fullmatch(r"(?:give me|show|read)(?: my| a| the)?(?: (daily|morning|quick|developer|last|today's))? briefing", text)
     if match:
         mode = match[1] or "daily"

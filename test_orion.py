@@ -9,7 +9,7 @@ session = requests.Session()
 
 TESTS = [
     # General intelligence
-    ("General", "Hello Jarvis"),
+    ("General", "Hello Orion"),
     ("General", "Who is Alan Turing?"),
 
     # System information
@@ -37,16 +37,16 @@ TESTS = [
     ("Projects", "List my registered projects"),
 
     # Git intelligence
-    ("Git", "Check the Git status of JARVIS"),
+    ("Git", "Check the Git status of ORION"),
 
     # Environment intelligence
-    ("Environment", "Inspect the Python environment of JARVIS"),
+    ("Environment", "Inspect the Python environment of ORION"),
 
     # Codebase intelligence
-    ("Codebase", "Inspect the project structure of JARVIS"),
-    ("Codebase", "Find the speak function in JARVIS"),
-    ("Codebase", "Search the JARVIS source code for Groq"),
-    ("Codebase", "Find all TODO comments in JARVIS"),
+    ("Codebase", "Inspect the project structure of ORION"),
+    ("Codebase", "Find the speak function in ORION"),
+    ("Codebase", "Search the ORION source code for Groq"),
+    ("Codebase", "Find all TODO comments in ORION"),
 
     # Development services
     ("Services", "List all running development services")
@@ -66,7 +66,7 @@ def check_backend():
         data = response.json()
 
         print("\n" + "=" * 65)
-        print("JARVIS BACKEND HEALTH")
+        print("ORION BACKEND HEALTH")
         print("=" * 65)
 
         for key, value in data.items():
@@ -77,7 +77,7 @@ def check_backend():
     except Exception as error:
 
         print(f"\n[BACKEND ERROR] {error}")
-        print("Start JARVIS before running this test.")
+        print("Start ORION before running this test.")
 
         return False
 
@@ -107,7 +107,7 @@ def run_test(index, category, command):
 
         reply = data.get("reply", "")
 
-        print(f"\nJARVIS: {reply}")
+        print(f"\nORION: {reply}")
         print(f"\nResponse time: {elapsed:.2f}s")
 
         if data.get("confirm"):

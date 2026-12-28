@@ -367,7 +367,7 @@ async function loadSessions() {
 
         const record = createRecord(
             container,
-            session.title || "JARVIS Session",
+            session.title || "Assistant session",
             `${session.created_at} | ${session.message_count || 0} messages`
         );
 
@@ -467,7 +467,7 @@ async function loadPrivacy() {
 async function exportMemory() {
 
     if (!window.confirm(
-        "Export private JARVIS memory information?"
+        "Export private assistant memory information?"
     )) {
 
         return;
@@ -512,7 +512,7 @@ async function exportMemory() {
 
     link.href = url;
 
-    link.download = "jarvis_memory_export.json";
+    link.download = "orion_memory_export.json";
 
     document.body.appendChild(link);
 

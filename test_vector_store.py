@@ -14,7 +14,7 @@ from core.developer.vector_store import (
 
 BASE_DIR = Path(__file__).resolve().parent
 
-PROJECT = "JARVIS_TEST"
+PROJECT = "ORION_TEST"
 
 # Use an isolated test collection.
 PROJECT_ROOT = (
@@ -23,7 +23,7 @@ PROJECT_ROOT = (
 
 
 TEST_FILES = [
-    "jarvis.py",
+    "orion.py",
     "main.py",
     "core/tool_router.py",
     "core/developer/embedding_engine.py",
@@ -34,7 +34,7 @@ TEST_FILES = [
 
 QUERIES = [
 
-    "How does Jarvis recognize its wake word?",
+    "How does Orion recognize its wake word?",
 
     "How are sensitive operations approved?",
 
@@ -62,7 +62,7 @@ def main():
     start = time.perf_counter()
 
     print("=" * 70)
-    print("JARVIS VECTOR DATABASE TEST")
+    print("ORION VECTOR DATABASE TEST")
     print("=" * 70)
 
     vector_store.initialize()

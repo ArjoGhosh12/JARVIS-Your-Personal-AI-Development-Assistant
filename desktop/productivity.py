@@ -1,3 +1,4 @@
+from core import identity as brand
 import re
 import webbrowser
 
@@ -7,7 +8,7 @@ from desktop.process_manager import BASE_URL
 
 def destination(text):
     command = " ".join(text.casefold().strip().rstrip(".!?").split())
-    command = re.sub(r"^(?:hey )?jarvis[, ]+", "", command)
+    command = re.sub(brand.PREFIX, "", command)
     name = re.fullmatch(r"(open|show)(?: my| the)? (.+)", command)
     if name:
         # Preserve the existing 'show my daily briefing' generation command.

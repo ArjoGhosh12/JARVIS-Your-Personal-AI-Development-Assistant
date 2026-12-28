@@ -1,4 +1,5 @@
 
+from core import identity as brand
 from core.developer.discovery import discover_projects
 
 from core.developer.service_detector import (
@@ -82,7 +83,7 @@ DEVELOPER_TOOLS = [
 
     make_tool(
         "stop_development_service",
-        "Stop a development service managed by JARVIS.",
+        f"Stop a development service managed by {brand.NAME}.",
         {"project": PROJECT, "service": SERVICE},
         ["project", "service"]
     ),
@@ -129,7 +130,7 @@ DEVELOPER_TOOLS = [
 
     make_tool(
         "stop_all_development_services",
-        "Stop all development services owned by JARVIS."
+        f"Stop all development services owned by {brand.NAME}."
     ),
 
     make_tool(

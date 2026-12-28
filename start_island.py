@@ -1,3 +1,4 @@
+from core import identity as brand
 import sys
 import time
 import subprocess
@@ -8,14 +9,14 @@ from desktop.session_lock import SessionLock
 from core.hud_client import hud
 
 BASE_DIR = Path(__file__).resolve().parent
-QT_PYTHON = Path.home() / "miniconda3/envs/jarvis/python.exe"
+QT_PYTHON = Path.home() / "miniconda3/envs/orion/python.exe"
 MAX_RESTARTS = 3
 
 def main():
-    lock = SessionLock(r"Local\ArjoJarvisSupervisor")
+    lock = SessionLock(r"Local\ArjoOrionSupervisor")
     if not lock.acquired:
         lock.close()
-        print("[JARVIS] Already running.")
+        print(f"[{brand.NAME}] Already running.")
         return
     manager = ProcessManager()
     island = None
@@ -24,11 +25,11 @@ def main():
     monitor = True
     try:
         if Path(sys.executable).resolve() != QT_PYTHON.resolve():
-            raise RuntimeError("Use the Conda jarvis interpreter.")
+            raise RuntimeError("Use the Conda orion interpreter.")
         subprocess.run([sys.executable, "-c",
                         "from PySide6.QtWidgets import QApplication"], check=True)
         if manager.backend_ready():
-            raise RuntimeError("An unmanaged backend is running. Close old JARVIS processes first.")
+            raise RuntimeError(f"An unmanaged backend is running. Close old {brand.NAME} processes first.")
         owns = True
         manager.start_backend()
         hud.status("INITIALIZING", "Starting voice engine...")

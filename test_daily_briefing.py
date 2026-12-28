@@ -173,7 +173,7 @@ class BriefingTests(unittest.TestCase):
         app.include_router(briefing_api.router)
         key = "x" * 40
         root = "/api/productivity/briefings"
-        with patch.object(briefing_api, "scheduler", self.engine), patch.dict(os.environ, JARVIS_MEMORY_KEY=key):
+        with patch.object(briefing_api, "scheduler", self.engine), patch.dict(os.environ, ORION_MEMORY_KEY=key):
             client = TestClient(app, client=("127.0.0.1", 1234))
             self.assertEqual(client.get(root + "/latest").status_code, 401)
             client.headers.update({"X-Memory-Key": key})
@@ -232,7 +232,7 @@ class BriefingTests(unittest.TestCase):
         root = "/api/productivity/notifications"
         self.now += timedelta(minutes=1)
         result = self.engine.run_once()
-        with patch.dict(os.environ, JARVIS_MEMORY_KEY=key), patch.object(
+        with patch.dict(os.environ, ORION_MEMORY_KEY=key), patch.object(
                 api, "delivery", NotificationDeliveryManager(self.db)), patch.object(
                 api, "datetime") as clock, patch.object(api.hud_state, "status", "LISTENING"):
             clock.now.return_value = self.now

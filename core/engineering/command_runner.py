@@ -11,16 +11,17 @@ from .execution_policy import BASE_DIR, CFG, redact, require
 
 PYTHON = str(Path(sys.executable).resolve())
 # This repository also has live desktop and model demos named test_*.py.
-# Never import those during JARVIS regression runs.
+# Never import those during ORION regression runs.
 REGRESSION_MODULES = (
     "test_productivity_dashboard", "test_task_manager", "test_productivity",
     "test_notification_delivery", "test_daily_briefing", "test_productivity_integration",
+    "test_orion_backend", "test_orion_identity", "test_intelligent_screen_analysis", "test_screen_awareness",
     "test_advanced_voice", "test_voice_dialogue", "test_voice_interruption",
     "test_memory_api", "test_datetime_parser", "test_reminder_scheduler",
     "test_proactive_intelligence", "test_engineering_agent",
 )
 COMMANDS = {
-    "JARVIS unittest": [PYTHON, "-E", "-s", "-B", "-m", "unittest", *REGRESSION_MODULES],
+    "ORION unittest": [PYTHON, "-E", "-s", "-B", "-m", "unittest", *REGRESSION_MODULES],
     "pytest": [PYTHON, "-I", "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider"],
     "unittest": [PYTHON, "-I", "-B", "-m", "unittest", "discover", "-v"],
 }
@@ -66,7 +67,7 @@ def verdict(code, output):
 
 def run(root, command, cancel, timeout):
     require(command in COMMANDS.values() and CFG["terminal"]["enabled"] and CFG["testing"]["enabled"])
-    require((root == BASE_DIR) == (command == COMMANDS["JARVIS unittest"]),
+    require((root == BASE_DIR) == (command == COMMANDS["ORION unittest"]),
             "Test plan changed. Analyze again.")
     require(root.is_dir() and root == root.resolve() and not cancel.is_set())
     if timeout <= 0:

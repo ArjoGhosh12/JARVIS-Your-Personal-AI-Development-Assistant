@@ -27,7 +27,8 @@ class GroqVision:
         cfg = CFG["vision_model"]
         if (cfg["enabled"] and cfg["provider"]=="groq" and os.getenv("GROQ_API_KEY")
                 and CFG["privacy"]["allow_external_image_upload"]):
-            return cfg["model"]
+            if cfg["model"] not in ("openai/gpt-oss-120b", "openai/gpt-oss-20b"):
+                return cfg["model"]
 
     def request(self, model, prompt, image):
         import requests

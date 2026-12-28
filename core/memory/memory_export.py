@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import json
 
 from datetime import datetime, timezone
@@ -65,7 +66,7 @@ class MemoryExporter:
 
                 payload = {
 
-                    "application": "JARVIS",
+                    "application": brand.NAME,
 
                     "export_version": 1,
 

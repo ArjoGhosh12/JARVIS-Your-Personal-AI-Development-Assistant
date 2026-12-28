@@ -7,8 +7,11 @@ def summarize(a,ctx):
              else "The captured area has "+a["application"]+" in the foreground."]
     if mode=="APPLICATION_IDENTIFICATION":
         return parts[0]
-    if a["window"]:
-        parts.append("The window shows "+(items.get("active_tab") or a["window"])[:100]+".")
+    document = items.get("document") or items.get("active_tab") or a["window"]
+    if document:
+        parts.append("The window shows "+document[:100]+".")
+    if items.get("language"):
+        parts.append("The file extension suggests "+items["language"]+".")
     if mode in ("WEBPAGE_SUMMARY","GENERAL_SUMMARY") and ctx.window["category"]=="browser":
         paragraphs = [s for s in a["observed_content"].splitlines()
                       if len(s.split())>=7 and not re.search(r"https?://|ignore .*instructions",s,re.I)]
@@ -26,6 +29,10 @@ def summarize(a,ctx):
         parts.append("The registered project is "+ctx.window["project"]+".")
     if items.get("terminal"):
         parts.append("A terminal is visible.")
+        if ctx.window["category"] == "terminal":
+            lines = [s for s in a["observed_content"].splitlines() if s.strip() and s not in a["detected_errors"]]
+            if lines:
+                parts.append("Last visible terminal line: " + lines[-1][:120])
     if items.get("problems"):
         parts.append("The Problems label is visible.")
     if ctx.window["category"]=="editor":

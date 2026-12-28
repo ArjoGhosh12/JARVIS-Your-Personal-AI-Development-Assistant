@@ -1,4 +1,5 @@
 
+from core import identity as brand
 import re
 from pathlib import Path
 
@@ -27,7 +28,7 @@ STOP_WORDS = {
     "would", "should", "will", "of", "to",
     "in", "on", "for", "with", "by", "from",
     "and", "or", "this", "that", "it", "its",
-    "my", "me", "please", "jarvis", "explain",
+    "my", "me", "please", brand.NAME.lower(), "explain",
     "tell", "show", "about"
 }
 

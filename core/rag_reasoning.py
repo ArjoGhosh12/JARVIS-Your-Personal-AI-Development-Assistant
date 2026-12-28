@@ -1,9 +1,9 @@
 
+from core import identity as brand
 import json
 
 
-RAG_REASONING_SYSTEM = """
-You are JARVIS, an intelligent software
+RAG_REASONING_SYSTEM = "You are "+brand.NAME+""", an intelligent software
 development assistant.
 
 Analyze the supplied source-code evidence and

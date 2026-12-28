@@ -12,7 +12,8 @@ vector_db/
 *.chroma
 .cache/
 huggingface/
-# JARVIS persistent memory
+# Local persistent memory and custom wake models
+models/hey_orion.onnx
 storage/
 *.db-wal
 *.db-shm

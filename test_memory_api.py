@@ -29,7 +29,7 @@ class TestMemoryAuthentication(unittest.TestCase):
 
         with patch.dict(
             os.environ,
-            {"JARVIS_MEMORY_KEY": TEST_KEY}
+            {"ORION_MEMORY_KEY": TEST_KEY}
         ):
 
             self.assertTrue(
@@ -43,7 +43,7 @@ class TestMemoryAuthentication(unittest.TestCase):
 
         with patch.dict(
             os.environ,
-            {"JARVIS_MEMORY_KEY": TEST_KEY}
+            {"ORION_MEMORY_KEY": TEST_KEY}
         ):
 
             with self.assertRaises(HTTPException) as error:
@@ -62,7 +62,7 @@ class TestMemoryAuthentication(unittest.TestCase):
 
         with patch.dict(
             os.environ,
-            {"JARVIS_MEMORY_KEY": TEST_KEY}
+            {"ORION_MEMORY_KEY": TEST_KEY}
         ):
 
             with self.assertRaises(HTTPException) as error:
@@ -81,7 +81,7 @@ class TestMemoryAuthentication(unittest.TestCase):
 
         with patch.dict(
             os.environ,
-            {"JARVIS_MEMORY_KEY": TEST_KEY}
+            {"ORION_MEMORY_KEY": TEST_KEY}
         ):
 
             with self.assertRaises(HTTPException) as error:
@@ -100,7 +100,7 @@ class TestMemoryAuthentication(unittest.TestCase):
 
         with patch.dict(
             os.environ,
-            {"JARVIS_MEMORY_KEY": ""}
+            {"ORION_MEMORY_KEY": ""}
         ):
 
             with self.assertRaises(HTTPException) as error:

@@ -1,3 +1,4 @@
+from core import identity as brand
 import sys
 
 # Enable Unicode-safe console and log output.
@@ -15,6 +16,8 @@ if hasattr(sys.stderr, "reconfigure"):
 import os
 import _thread
 import threading
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 import keyboard
 import sounddevice as sd
 import time
@@ -34,12 +37,12 @@ from voice.text_to_speech import TextToSpeech
 from core.approval import request_approval, spoken_decision
 from voice.advanced.voice_activity_detector import record as record_decision
 from core.proactive.proactive_commands import COMMANDS, match as proactive_match
-from core.assistant import JarvisAssistant
+from core.assistant import OrionAssistant
 from core.hud_client import hud
 from core.productivity.notification_client import StandbyAnnouncements
 
 
-class Jarvis:
+class Orion:
 
     def __init__(self):
 
@@ -50,13 +53,14 @@ class Jarvis:
 
         cfg = self.cfg = load()
         self.data = {"state": "INITIALIZING"}
-        self.device_override = os.getenv("JARVIS_MIC_DEVICE", "").strip()
+        self.device_override = os.getenv("ORION_MIC_DEVICE", "").strip()
         device = int(self.device_override) if self.device_override else cfg["audio"]["input_device"]
         self.source = AudioStream(device, self.data)
         self.session = Conversation(cfg["conversation"])
         wake = cfg["wake_word"]
         self.gate = WakeGate(wake["confidence_threshold"], wake["cooldown_seconds"])
         self.wake_word = WakeWordDetector(self.gate.threshold)
+        self.data["wake_phrase"] = self.wake_word.phrase
         vad = cfg["vad"]
         self.recorder = AudioRecorder(threshold=None if vad["adaptive_threshold"] else .005,
                                       silence_duration=vad["silence_duration_seconds"],
@@ -69,7 +73,7 @@ class Jarvis:
         for field in ("voice", "pitch", "volume", "rate"):
             setattr(self.engine, field, cfg["speech"][field])
         self.engine.offline = cfg["speech"]["offline_fallback"]
-        self.assistant = JarvisAssistant()
+        self.assistant = OrionAssistant()
         self.assistant.voice = True
         self.transcriber = Transcriber(self.data, options)
         self.controller = SpeechController(self.engine, self.data)
@@ -88,6 +92,30 @@ class Jarvis:
         self.data.update(state=state, message=message[:400])
         hud.status(state, "Voice approval required" if state == "AWAITING APPROVAL" else "")
 
+    def monitor_speech(self, job, text, options, frames):
+        # SAPI stays on one worker. Never read PortAudio or wait on the GUI here.
+        try:
+            if self.detector is None:
+                self.detector = StopDetector(options)
+            self.detector.begin(text)
+            while not job.done() and not job.stopped.is_set():
+                try:
+                    block, rms, threshold, captured, started = frames.popleft()
+                except IndexError:
+                    job.stopped.wait(.005)
+                    continue
+                self.detector.playback_position(started, captured)
+                if self.detector.feed(block, rms, threshold):
+                    if self.controller.stop(job.token):
+                        print("[STOP] Voice detected", job.token[:8],
+                              "last_frame_to_stop_ms=%.1f" % ((time.monotonic()-captured)*1000))
+                    break
+        except Exception as error:
+            print("[STOP] Detector unavailable:", type(error).__name__)
+        finally:
+            if self.detector:
+                self.detector.begin("")
+
     def speak(self, text, priority=5, private=False):
         self.data.update(active=False, waveform=[], rms=0, peak=0, clipping=False)
         self.status("SPEAKING", text)
@@ -102,9 +130,10 @@ class Jarvis:
                     self.wake_word.model.reset()
                     self.gate.hits = 0
                 else:
-                    if self.detector is None:
-                        self.detector = StopDetector(options)
-                    self.detector.begin(text)
+                    if not hasattr(self, "stop_worker"):
+                        self.stop_worker = ThreadPoolExecutor(1, thread_name_prefix="speech-stop")
+                    frames = deque(maxlen=12)
+                    self.stop_worker.submit(self.monitor_speech, future, text, options, frames)
             except Exception as error:
                 print("[STOP] Detector unavailable:", type(error).__name__)
                 monitor = False
@@ -121,27 +150,23 @@ class Jarvis:
                 threshold = self.source.noise.threshold
                 if wake_only:
                     voiced = voiced + 80 if rms >= threshold else 0
-                    score = float(max(self.wake_word.model.predict(block).values(), default=0))
-                    self.data["wake_score"] = score
-                    detected = (voiced >= options["minimum_speech_duration_ms"]
-                                and self.gate.accept(score, True))
+                    detected = self.wake_word.detect(
+                        block, self.source, self.gate, interrupt=True,
+                        sustained=voiced >= options["minimum_speech_duration_ms"])
                 else:
-                    detected = self.detector.feed(block, rms, threshold)
+                    frames.append((block, rms, threshold, time.monotonic(), future.started_at))
+                    continue
                 if detected:
                     self.controller.stop(future.token)
             except Exception as error:
                 print("[STOP] Monitor unavailable:", type(error).__name__)
                 monitor = False
         success = future.result()
-        if self.detector:
-            self.detector.begin("")
         if future.stopped.is_set():
             self.interrupted = True
             self.session.interrupt()
             self.source.frames.clear()
             self.status("INTERRUPTED", "Playback stopped")
-            # Keep incoming frames for the next command while the UI updates.
-            time.sleep(.12)
         else:
             time.sleep(.16)
             self.source.frames.clear()
@@ -153,17 +178,12 @@ class Jarvis:
         if not options["resume_listening_after_interrupt"]:
             self.session.end()
             return False
-        if options["spoken_acknowledgement"]:
-            self.speak("Okay, sir.", private=True)
-            self.interrupted = False
         self.session.resume()
         return True
 
     def greet(self):
         hour = datetime.now().hour
-        greeting = ("Good morning" if 5 <= hour < 12 else "Good afternoon"
-                    if 12 <= hour < 17 else "Good evening" if 17 <= hour < 21 else "Hello")
-        self.speak(f"{greeting}, sir. JARVIS is at your service.")
+        self.speak(brand.greeting(hour))
 
     def listen(self):
         self.data.update(final="", preview="", truncated=False, duration=0)
@@ -228,7 +248,7 @@ class Jarvis:
         self.status("THINKING", "Analyzing your request...")
         cmd = clean(command)
         phrases = {words(p) for p in self.cfg["barge_in"]["stop_phrases"]}
-        if words(cmd) not in {"stop screen analysis", "jarvis stop screen analysis"} and (
+        if words(cmd) not in {"stop screen analysis", "orion stop screen analysis"} and (
                 words(command) in phrases or words(cmd) in phrases):
             self.controller.stop()
             return ""
@@ -349,7 +369,7 @@ class Jarvis:
             if not command:
                 return
             cmd = clean(command)
-            if cmd in {"shutdown jarvis", "exit jarvis", "terminate jarvis", "close jarvis"}:
+            if cmd in {verb+" "+name.lower() for verb in ("shutdown","exit","terminate","close") for name in brand.ALIASES}:
                 self.speak("Shutting down. Goodbye, sir.")
                 self.running = False
                 return
@@ -411,6 +431,8 @@ class Jarvis:
                         token = self.telemetry.pending_prompt() if self.telemetry else ""
                         if token:
                             self.engineering_decision(token)
+                            if self.interrupted:
+                                self.conversation()
                             continue
                         announcements.play()
                         if not self.interrupted:
@@ -432,8 +454,11 @@ class Jarvis:
         finally:
             self.running = False
             self.controller.close()
+            self.wake_word.close()
             if self.hotkey:
                 keyboard.remove_hotkey(self.hotkey)
+            if hasattr(self, "stop_worker"):
+                self.stop_worker.shutdown()
             if self.detector:
                 self.detector.close()
             self.source.close()
@@ -454,11 +479,11 @@ def watch_supervisor():
 
 if __name__ == "__main__":
     from desktop.session_lock import SessionLock
-    owner = SessionLock(r"Local\ArjoJarvisVoice")
+    owner = SessionLock(r"Local\ArjoOrionVoice")
     try:
         if owner.acquired:
             if "--supervised" in sys.argv:
                 threading.Thread(target=watch_supervisor, daemon=True).start()
-            Jarvis().run()
+            Orion().run()
     finally:
         owner.close()

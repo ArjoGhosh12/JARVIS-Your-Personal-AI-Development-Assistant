@@ -37,7 +37,7 @@ def verify_memory_access(
         )
 
     expected_key = os.getenv(
-        "JARVIS_MEMORY_KEY",
+        "ORION_MEMORY_KEY",
         ""
     )
 
