@@ -183,11 +183,30 @@ class ReminderCard(QWidget):
             except Exception:
                 pass
         item = data["notification"]
+        vision_label = ""
+        vision_detail = ""
+        try:
+            vision = self.client.session.get("http://127.0.0.1:8765/api/vision/status",
+                                             timeout=.45, allow_redirects=False)
+            if vision.ok and isinstance(vision.json(), dict):
+                state = vision.json()["state"]
+                if not isinstance(state, str):
+                    state = ""
+                marker = (state, vision.json().get("timestamp"))
+                if marker != getattr(self, "_vision_state", None):
+                    self._vision_state = marker
+                    self._vision_until = time.monotonic()+5
+                if state.isupper() and (vision.json()["busy"] or "APPROVAL" in state or
+                                        time.monotonic()<self._vision_until):
+                    vision_label = state
+                    vision_detail = vision.json().get("detail","")[:160]
+        except Exception:
+            pass
         if item and item["visual_delivery_status"] == "claimed":
             return None
         if item and item["visual_delivery_status"] != "displayed":
             item = self.client.claim()
-        return {"notification": item, "engineering": label}
+        return {"notification": item, "engineering": label, "vision": vision_label, "vision_detail":vision_detail}
 
     def sync(self):
         if self.job:
@@ -201,6 +220,12 @@ class ReminderCard(QWidget):
                 self.client.next_poll = 0
             elif kind == "fetch" and result and not self.action:
                 self.island.engineering = result.get("engineering", "")
+                label = result.get("vision", "")
+                self.island.vision = label if isinstance(label, str) else ""
+                detail = result.get("vision_detail","")
+                if detail != getattr(self.island,"vision_detail",""):
+                    self.island.vision_detail = detail
+                    self.island.fit_content()
                 self.display(result["notification"])
         if self.item and "token" in self.item and not self.isVisible():
             self.receipt = (self.item, False)
@@ -388,7 +413,7 @@ class DynamicIsland(QWidget):
         self.fit_content()
 
     def fit_content(self):
-        width, height = (420, 180) if self.manual_expanded else SIZES.get(self.status, (320, 110))
+        width, height = (420, 180) if self.manual_expanded or getattr(self,"vision_detail","") else SIZES.get(self.status, (320, 110))
         if self.card.item:
             self.card.move(0, height)
             width = self.card.width()
@@ -529,8 +554,9 @@ class DynamicIsland(QWidget):
             ),
             Qt.AlignmentFlag.AlignRight
             | Qt.AlignmentFlag.AlignVCenter,
-            (getattr(self, "engineering", "") or self.status)
-            if self.status == "STANDBY" and not self.card.item else self.status
+            getattr(self, "vision", "") or (
+                (getattr(self, "engineering", "") or self.status)
+                if self.status == "STANDBY" and not self.card.item else self.status)
         )
 
         # Expanded content
@@ -656,6 +682,7 @@ class DynamicIsland(QWidget):
                 or "Awaiting your instructions, sir."
             )
 
+        text = getattr(self,"vision_detail","") or text
         painter.setPen(
             QColor("#d4e4eb")
         )
@@ -864,6 +891,13 @@ class DynamicIsland(QWidget):
         import webbrowser
         menu.addAction("Open Engineering Dashboard", lambda: self.card.worker.submit(
             webbrowser.open, "http://127.0.0.1:8765/engineering"))
+        menu.addAction("Open Vision Dashboard", lambda: self.card.worker.submit(
+            webbrowser.open, "http://127.0.0.1:8765/vision"))
+        for title, action in (("Refresh capture in 3 seconds","refresh"),
+                              ("Cancel screen analysis","cancel"), ("Clear screen context","clear")):
+            menu.addAction(title, lambda checked=False, op=action: self.card.worker.submit(
+                self.card.client.session.post, "http://127.0.0.1:8765/api/vision/"+op,
+                json={"delay":3 if op=="refresh" else 0}, timeout=2, allow_redirects=False))
 
         menu.addAction(
             "Hide Dynamic Island",

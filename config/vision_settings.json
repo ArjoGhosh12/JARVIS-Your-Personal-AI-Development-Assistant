@@ -1,0 +1,146 @@
+{
+    "enabled": true,
+
+    "screen_capture": {
+        "enabled": true,
+        "default_mode": "active_window",
+        "maximum_width": 1920,
+        "maximum_height": 1080,
+        "jpeg_quality": 85,
+        "capture_on_request_only": true,
+        "continuous_capture": false,
+        "save_screenshots": false,
+        "hide_jarvis_overlay": true
+    },
+
+    "window_detection": {
+        "enabled": true,
+        "detect_application": true,
+        "detect_process": true,
+        "detect_project": true,
+        "support_multiple_monitors": true
+    },
+
+    "ocr": {
+        "enabled": true,
+        "engine": "tesseract",
+        "language": "eng",
+        "executable_path": "C:/Program Files/Tesseract-OCR/tesseract.exe",
+        "preprocessing_enabled": true,
+        "maximum_text_characters": 12000,
+        "timeout_seconds": 15
+    },
+
+    "ui_inspection": {
+        "enabled": true,
+        "backend": "uia",
+        "maximum_elements": 200,
+        "maximum_depth": 8,
+        "include_password_fields": false
+    },
+
+    "vision_model": {
+        "enabled": false,
+        "provider": "groq",
+        "model": null,
+        "require_external_disclosure_approval": true,
+        "maximum_image_size_bytes": 2000000,
+        "maximum_response_tokens": 1024,
+        "timeout_seconds": 30
+    },
+
+    "screen_context": {
+        "enabled": true,
+        "maximum_context_age_seconds": 120,
+        "maximum_cached_frames": 1,
+        "retain_previous_analysis": true,
+        "persist_extracted_text": false
+    },
+
+    "developer_analysis": {
+        "enabled": true,
+        "detect_programming_language": true,
+        "detect_terminal_errors": true,
+        "detect_stack_traces": true,
+        "integrate_codebase_rag": true,
+        "integrate_engineering_agent": true
+    },
+
+    "document_analysis": {
+        "enabled": true,
+        "analyze_visible_text": true,
+        "analyze_charts": true,
+        "analyze_diagrams": true
+    },
+
+    "privacy": {
+        "require_capture_indicator": true,
+        "allow_background_capture": false,
+        "allow_external_image_upload": false,
+        "redact_sensitive_information": true,
+        "store_raw_screenshots": false,
+        "store_ocr_text": false,
+        "blocked_applications": [],
+        "block_password_managers": true,
+        "block_secure_desktop": true
+    },
+
+    "performance": {
+        "maximum_concurrent_analyses": 1,
+        "analysis_timeout_seconds": 45,
+        "use_image_downscaling": true
+    },
+
+    "dashboard": {
+        "enabled": true,
+        "show_capture_preview": true,
+        "show_extracted_text": true,
+        "show_analysis_results": true,
+        "show_diagnostics": true
+    },
+    "screen_understanding": {
+    "enabled": true,
+    "default_analysis_mode": "summary",
+    "automatic_intent_detection": true,
+    "application_specific_analysis": true,
+    "identify_active_application": true,
+    "identify_visible_files": true,
+    "identify_visible_tabs": true,
+    "identify_active_document": true,
+    "identify_visible_errors": true,
+    "maximum_summary_words": 120,
+    "maximum_visible_items": 20,
+    "refresh_on_new_request": true
+},
+
+"browser_analysis": {
+    "enabled": true,
+    "supported_browsers": [
+        "chrome.exe",
+        "msedge.exe",
+        "firefox.exe",
+        "zen.exe",
+        "brave.exe"
+    ],
+    "identify_active_tab": true,
+    "identify_visible_tabs": true,
+    "extract_visible_page_text": true,
+    "read_browser_history": false,
+    "read_cookies": false,
+    "read_saved_passwords": false
+},
+
+"code_inspection": {
+    "enabled": true,
+    "inspect_on_request_only": true,
+    "use_visible_code": true,
+    "use_authorized_source_files": true,
+    "use_repository_context": true,
+    "detect_syntax_errors": true,
+    "detect_potential_logic_errors": true,
+    "detect_undefined_variables": true,
+    "analyze_terminal_errors": true,
+    "execute_code_automatically": false,
+    "modify_code_automatically": false
+}
+}

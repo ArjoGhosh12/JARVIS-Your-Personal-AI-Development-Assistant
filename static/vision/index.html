@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JARVIS Vision</title><link rel="stylesheet" href="/vision/vision.css"></head>
+<body><header><b>J / 06.1</b><h1>Screen awareness</h1><output id="state">Locked</output></header>
+<form id="login"><label>Local memory key <input id="key" type="password" autocomplete="off" required></label>
+<button>Unlock</button></form><p id="notice" role="alert"></p>
+<main hidden>
+<section><h2>Capture scope</h2>
+<select id="mode" aria-label="Scope"><option value="active_window">Active window</option>
+<option value="primary">Primary monitor</option><option value="monitor">Monitor by index</option>
+<option value="region">Rectangle</option><option value="desktop">Entire desktop</option></select>
+<input id="index" type="number" min="0" max="31" value="0" aria-label="Monitor index" hidden>
+<input id="region" placeholder="x, y, width, height" aria-label="Physical pixel rectangle" hidden>
+<button data-op="capture">Capture in 4s</button><button data-op="refresh">Refresh capture</button>
+<button data-op="capture" data-task="">Capture active window</button>
+<button data-op="capture" data-task="summarize my screen">Summarize screen</button>
+<button data-op="capture" data-task="inspect this code">Inspect code</button>
+<button data-op="capture" data-task="diagnose errors">Diagnose errors</button>
+<p>Switch to the intended window within four seconds. These four shortcuts use the active window.</p>
+<h2>Analysis and evidence</h2><pre id="analysis"></pre>
+<button data-op="cancel">Cancel</button><button data-op="clear">Clear context</button>
+<p>Switch to your target window during the countdown. Refresh repeats the last scope. Close sensitive windows first. Redaction can miss secrets.</p>
+<input id="question" maxlength="300" placeholder="Explain this error, code, document or chart" aria-label="Question">
+<button data-op="analyze">Analyze snapshot</button></section>
+<div class="grid"><section><h2>Authorized snapshot</h2><div id="meta"></div><img id="image" alt="Temporary preview" hidden>
+<h2>Analysis</h2><pre id="answer"></pre></section>
+<section><h2>Visible text</h2><div id="confidence"></div><pre id="text"></pre>
+<details><summary>Accessibility tree</summary><pre id="controls"></pre></details></section></div>
+<section><h2>Provider & privacy</h2><div id="model"></div>
+<button id="verify" data-op="verify">Test Groq with synthetic digits</button>
+<button id="preview" data-op="preview">Review external disclosure</button>
+<details><summary>Settings & diagnostics</summary><pre id="settings"></pre></details></section>
+</main>
+<dialog><h2>Review exact disclosure</h2><pre id="payload"></pre><img id="exact" alt="Exact upload">
+<p>Only this JPEG and the prompt above will be sent. Inspect for secrets before approving.</p>
+<button data-op="approve">Approve once and send</button><button data-op="cancel">Decline</button></dialog>
+<script src="/vision/vision.js"></script></body></html>

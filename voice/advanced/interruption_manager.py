@@ -39,7 +39,7 @@ class WindowsGrammar:
             builder = GrammarBuilder()
             builder.Culture = info.Culture
             # Give the grammar competing hypotheses for common false positives.
-            alternatives = ["stopwatch", "stopping", "stopped", "waiting", "weightless",
+            alternatives = ["stopwatch", "stopping", "waiting", "weightless",
                             "bus stop", "don't stop", "please stop", "stop listening"]
             builder.Append(Choices(Array[String](list(dict.fromkeys(phrases + alternatives)))))
             self.engine.LoadGrammar(Grammar(builder))

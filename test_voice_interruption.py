@@ -85,8 +85,15 @@ class Interrupt(unittest.TestCase):
         self.detector.begin("Please stop speaking.")
         self.assertFalse(self.detector.matches("stop", .99))
         self.assertTrue(self.detector.matches("wait", .99))
-        for other in ("stopwatch", "stopped", "waiting", "please stop", "bus stop"):
+        for other in ("stopwatch", "it stopped", "waiting", "please stop", "bus stop"):
             self.assertFalse(self.detector.matches(other, 1))
+
+    def test_stopped_interrupts_playback(self):
+        app = self.app()
+        self.grammar.recognize.return_value = ("Stopped!", .98)
+        self.assertFalse(app.speak("Here is your screen overview."))
+        self.assertTrue(app.interrupted)
+        app.assistant.ask.assert_not_called()
 
     def test_continuous_noise_is_bounded(self):
         block = np.full(1280, 4000, np.int16)

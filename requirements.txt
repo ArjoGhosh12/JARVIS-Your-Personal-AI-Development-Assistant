@@ -27,3 +27,10 @@ sentence-transformers
 chromadb
 dateparser
 pytest
+mss
+opencv-python
+pillow
+pytesseract
+pywinauto
+pywin32
+numpy

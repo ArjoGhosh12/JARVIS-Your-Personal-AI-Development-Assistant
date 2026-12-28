@@ -228,11 +228,24 @@ class Jarvis:
         self.status("THINKING", "Analyzing your request...")
         cmd = clean(command)
         phrases = {words(p) for p in self.cfg["barge_in"]["stop_phrases"]}
-        if words(command) in phrases or words(cmd) in phrases:
+        if words(cmd) not in {"stop screen analysis", "jarvis stop screen analysis"} and (
+                words(command) in phrases or words(cmd) in phrases):
             self.controller.stop()
             return ""
         if spoken_decision(cmd) is not None:
             return ""
+        from core.vision.vision_commands import match as vision_match
+        if vision_match(command):
+            self.session.dialogue.clear()
+            from core.vision.vision_tools import ask_voice
+            reply = ask_voice(self, command, vision_match(command))
+            if reply is None:
+                self.session.interrupt()
+                self.interrupted = True
+                self.status("INTERRUPTED", "Screen analysis stopped")
+                return ""
+            self.speak(reply, private=True)
+            return "Private screen request handled."
         from core.engineering.engineering_commands import match as engineering_match
         if engineering_match(command):
             response = self.assistant.ask(command)

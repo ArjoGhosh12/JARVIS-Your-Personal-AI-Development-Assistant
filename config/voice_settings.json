@@ -67,6 +67,10 @@
         "interrupt_on_any_speech": false,
         "stop_phrases": [
             "stop",
+            "stopped",
+            "jarvis stopped",
+            "stop screen analysis",
+            "jarvis stop screen analysis",
             "jarvis stop",
             "stop speaking",
             "be quiet",

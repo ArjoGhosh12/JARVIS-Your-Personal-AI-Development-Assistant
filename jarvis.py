@@ -1073,6 +1073,8 @@ proactive.gate = agent_lock
 proactive.pending = pending
 from core.engineering import engineering_api, engineering_commands
 engineering_api.install(app, client, MODEL, agent_lock, pending)
+from core.vision import vision_api, vision_commands, vision_tools
+vision_api.install(app)
 app.include_router(proactive_router)
 app.on_event("startup")(proactive.start)
 
@@ -1351,6 +1353,13 @@ def local_command(text):
 
 @app.post("/chat")
 def chat(request: Chat, http_request: Request):
+
+    vision_action = vision_commands.match(request.text)
+    if vision_action:
+        verify_memory_access(http_request, http_request.headers.get("X-Memory-Key"))
+        reply = vision_tools.handle(app.state.vision, vision_action, request.text,
+                                    getattr(app.state, "engineering", None))
+        return {"reply": reply, "private": True}
 
     # The hotkey prompt owns agent_lock. Cancellation must still reach its stop event.
     engineering_command = engineering_commands.match(request.text)
