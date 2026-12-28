@@ -11,25 +11,37 @@ def render(size):
     def box(*coords):
         return tuple(int(scale*c) for c in coords)
     draw = ImageDraw.Draw(image)
-    draw.ellipse(box(7,7,249,249),fill="#031321",outline="#167491",width=scale*5)
-    for r in range(107,0,-1):
-        light = (1-r/107)**2
+    small = size <= 24
+    for r in range(125,0,-1):
+        light = (1-r/125)**2
         draw.ellipse(box(128-r,128-r,128+r,128+r),
-                     fill=(4,int(31+115*light),int(50+155*light),255))
-    for start in (8,188):
-        draw.arc(box(27,27,229,229),start,start+143,fill="#27d8fa",width=scale*10)
-    orbit = Image.new("RGBA",image.size)
-    brush = ImageDraw.Draw(orbit)
-    brush.ellipse(box(0,79,256,177),outline="#70f4ff",width=scale*(9 if size<=32 else 5))
-    brush.ellipse(box(218,91,238,111),fill="white")
-    image.alpha_composite(orbit.rotate(34,resample=Image.Resampling.BICUBIC))
-    ring = Image.new("RGBA",image.size)
-    draw = ImageDraw.Draw(ring)
-    draw.ellipse(box(66,66,190,190),fill="#05192c",outline="#beffff",width=scale*16)
-    draw.ellipse(box(101,101,155,155),fill="#3fe3ff")
-    draw.ellipse(box(114,114,142,142),fill="white")
-    image.alpha_composite(ring.filter(ImageFilter.GaussianBlur(10*scale)))
-    image.alpha_composite(ring)
+                     fill=(8, int(14+60*light), int(40+90*light)))
+    # A continuous blue-to-aqua orbit with a north-east guiding star.
+    margin = 12 if small else 15
+    width = 23 if small else 16
+    for angle in range(-28, 300):
+        t = (angle+28)/328
+        color = tuple(round(a+(b-a)*t) for a,b in
+                      zip((126,91,255),(47,255,245)))
+        draw.arc(box(margin,margin,256-margin,256-margin),
+                 angle,angle+2,fill=color,width=scale*width)
+    signal = Image.new("RGBA", image.size)
+    brush = ImageDraw.Draw(signal)
+    heights = (31,59,31) if small else (18,40,62,40,18)
+    radius, step = (12,38) if small else (9,29)
+    for i,h in enumerate(heights):
+        x = 128 + (i-len(heights)//2)*step
+        brush.rounded_rectangle(box(x-radius,128-h,x+radius,128+h),
+                                radius=radius*scale,fill="#f2ffff" if h>50 else "#52edff")
+    if small:
+        brush.ellipse(box(185,39,217,71),fill="white")
+    else:
+        brush.polygon([box(x,y) for x,y in ((202,19),(210,46),(235,54),(210,62),
+                                            (202,89),(194,62),(169,54),(194,46))],
+                      fill="white")
+    if not small:
+        image.alpha_composite(signal.filter(ImageFilter.GaussianBlur(8*scale)))
+    image.alpha_composite(signal)
     return image.resize((size,size),Image.Resampling.LANCZOS)
 
 
