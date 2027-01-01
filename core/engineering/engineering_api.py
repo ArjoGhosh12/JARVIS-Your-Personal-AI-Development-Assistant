@@ -36,7 +36,9 @@ def router_for(get_agent):
     @router.get("/sessions")
     def sessions():
         agent = get_agent()
+        from core.workspace.workspace_scheduler import workspace
         return response(dict(sessions=agent.sessions(), active=agent.active,
+                             workspace_project=workspace.active_registered(),
                              projects=list(load_projects()), model=bool(agent.provider and
                              CFG["code_generation"]["enabled"] and CFG["code_generation"]["allow_external_model"])))
 

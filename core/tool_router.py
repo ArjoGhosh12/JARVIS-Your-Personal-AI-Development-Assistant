@@ -438,6 +438,10 @@ def select_tools(command, all_tools):
     from core.vision.vision_commands import match
     if match(command):
         return filter_tools(all_tools, TOOL_GROUPS["vision"])
+    from core.context.intent_resolver import parse, clean
+    intent = parse(clean(command))
+    if intent and intent[0]=="open" and intent[2] in {"vscode","explorer"}:
+        return filter_tools(all_tools, TOOL_GROUPS["projects"])
     selected_groups = set()
 
     explicit_browser_request = any(

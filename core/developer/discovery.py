@@ -27,6 +27,7 @@ PROJECT_MARKERS = {
     "pom.xml",
     "CMakeLists.txt",
     "Makefile",
+    "Cargo.toml", "go.mod", "build.gradle", "composer.json", "compose.yaml",
     "manage.py"
 }
 
@@ -102,7 +103,11 @@ def is_excluded(path, excluded):
     )
 
 
-def inspect_project(project_path, settings):
+def inspect_project(project_path, settings, *, workspace_entries=None):
+    if workspace_entries is not None:
+        from core.workspace.technology_detector import inspect
+        return inspect(project_path,workspace_entries,settings["excluded_directories"],settings["intelligence"])
+
 
     root = Path(project_path).resolve()
 
@@ -295,6 +300,16 @@ def discover_projects(force_refresh=False):
         )
 
         return projects
+
+
+def workspace_root(name):
+    """Resolve verified workspace locations only for authorized RAG operations."""
+    from core.workspace.project_registry import lookup
+    path = lookup(name,automatic=True)
+    if path is None:
+        from core.filesystem.filesystem_context import locate
+        locate(name)
+    return path
 
 
 def discover_project_summary():

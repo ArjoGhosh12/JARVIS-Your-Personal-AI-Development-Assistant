@@ -31,31 +31,42 @@ def main():
         if manager.backend_ready():
             raise RuntimeError(f"An unmanaged backend is running. Close old {brand.NAME} processes first.")
         owns = True
-        manager.start_backend()
-        hud.status("INITIALIZING", "Starting voice engine...")
-        manager.start_voice_engine()
-        island = subprocess.Popen([sys.executable, "-u", str(BASE_DIR / "dynamic_island.py")],
-                                  cwd=str(BASE_DIR))
-        while island.poll() is None:
-            if manager.backend.poll() is not None:
-                raise RuntimeError("Backend exited unexpectedly.")
-            voice = manager.voice_engine
-            if monitor and voice is not None and voice.poll() is not None:
-                code = voice.returncode
-                print(f"[VOICE] Exit code: {code}", flush=True)
-                if code == 0:
-                    hud.status("OFFLINE", "Voice engine shut down.")
+        while True:
+            manager.start_backend(supervised=True)
+            hud.status("INITIALIZING", "Starting voice engine...")
+            manager.start_voice_engine()
+            island = subprocess.Popen([sys.executable, "-u", str(BASE_DIR / "dynamic_island.py")],
+                                      cwd=str(BASE_DIR))
+            retries, monitor = 0, True
+            while island.poll() is None:
+                code = manager.backend.poll()
+                if code == 75:
+                    # Only recycle processes owned by this supervisor.
+                    manager.stop_process(island)
+                    island = None
+                    manager.stop_all()
                     break
-                if retries >= MAX_RESTARTS:
-                    hud.status("OFFLINE", "Voice failed. Check logs/island.log.")
-                    monitor = False
-                else:
-                    retries += 1
-                    hud.status("INITIALIZING", f"Restarting voice ({retries}/{MAX_RESTARTS})")
-                    time.sleep(3)
-                    if island.poll() is None:
-                        manager.start_voice_engine()
-            time.sleep(0.5)
+                if code is not None:
+                    raise RuntimeError("Backend exited unexpectedly.")
+                voice = manager.voice_engine
+                if monitor and voice is not None and voice.poll() is not None:
+                    code = voice.returncode
+                    print(f"[VOICE] Exit code: {code}", flush=True)
+                    if code == 0:
+                        hud.status("OFFLINE", "Voice engine shut down.")
+                        return
+                    if retries >= MAX_RESTARTS:
+                        hud.status("OFFLINE", "Voice failed. Check logs/island.log.")
+                        monitor = False
+                    else:
+                        retries += 1
+                        hud.status("INITIALIZING", f"Restarting voice ({retries}/{MAX_RESTARTS})")
+                        time.sleep(3)
+                        if island.poll() is None:
+                            manager.start_voice_engine()
+                time.sleep(0.5)
+            else:
+                return
     except Exception:
         traceback.print_exc()
     finally:

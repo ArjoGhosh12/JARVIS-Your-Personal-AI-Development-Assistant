@@ -1,0 +1,73 @@
+{
+    "enabled": true,
+
+    "conversation": {
+        "maintain_session_context": true,
+        "maximum_recent_turns": 30,
+        "maximum_context_tokens": 6000,
+        "summarize_older_turns": true,
+        "session_idle_timeout_minutes": 30,
+        "preserve_context_across_wake_words": true,
+        "preserve_context_after_interruption": true
+    },
+
+    "working_memory": {
+        "enabled": true,
+        "maximum_recent_entities": 30,
+        "track_recent_projects": true,
+        "track_recent_files": true,
+        "track_recent_applications": true,
+        "track_recent_actions": true,
+        "track_action_results": true
+    },
+
+    "pending_intents": {
+        "enabled": true,
+        "expiration_seconds": 300,
+        "resolve_followup_fragments": true,
+        "preserve_across_wake_words": true,
+        "resume_after_clarification": true,
+        "cancel_on_explicit_request": true,
+        "replace_on_new_unrelated_intent": true
+    },
+
+    "entity_resolution": {
+        "enabled": true,
+        "normalize_names": true,
+        "fuzzy_matching": true,
+        "dynamic_aliases": true,
+        "resolve_pronouns": true,
+        "resolve_recent_references": true,
+        "minimum_match_score": 0.85,
+        "ambiguity_margin": 0.10,
+        "maximum_candidates": 10
+    },
+
+    "knowledge_retrieval": {
+        "enabled": true,
+        "search_before_clarification": true,
+        "search_project_registry": true,
+        "search_filesystem_index": true,
+        "search_persistent_memory": true,
+        "search_developer_profile": true,
+        "targeted_discovery_on_miss": true,
+        "validate_paths_before_execution": true
+    },
+
+    "reasoning": {
+        "prefer_local_resolution": true,
+        "use_llm_for_complex_intents": true,
+        "include_relevant_tool_results": true,
+        "include_pending_intent": true,
+        "include_recent_entities": true,
+        "prevent_duplicate_execution": true
+    },
+
+    "privacy": {
+        "persist_raw_conversations": false,
+        "persist_confirmed_aliases": true,
+        "persist_explicit_preferences": true,
+        "external_context_disclosure": false,
+        "redact_sensitive_information": true
+    }
+}

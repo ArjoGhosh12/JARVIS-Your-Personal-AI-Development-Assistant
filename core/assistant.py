@@ -16,6 +16,7 @@ class OrionAssistant:
         self.session = requests.Session()
         self.session.trust_env = False
         self.voice = False
+        self.session_id = "desktop"
         self.memory_key = os.getenv("ORION_MEMORY_KEY") or dotenv_values(
             Path(__file__).resolve().parents[1] / ".env").get("ORION_MEMORY_KEY")
 
@@ -32,6 +33,7 @@ class OrionAssistant:
 
                 json={
                     "text": command,
+                    **({"session_id": self.session_id} if self.memory_key else {}),
                     **({"voice_context": context} if self.voice and context else {})
                 },
 

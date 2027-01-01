@@ -1140,6 +1140,14 @@ RISKY.update(TOOL_GROUPS["vision"])
 VALIDATORS = audit(TOOLS, FUNCS, TOOL_GROUPS, RISKY)
 CONTRACTS = {t["function"]["name"]: json.dumps(t, sort_keys=True) for t in TOOLS}
 
+from core.workspace import workspace_commands
+from core.workspace.workspace_api import router as workspace_router, workspace
+from core.workspace.database import BASE as WORKSPACE_BASE
+
+app.include_router(workspace_router)
+app.mount("/workspace-assets", StaticFiles(directory=str(WORKSPACE_BASE/"static/workspace")), name="workspace-assets")
+app.on_event("startup")(workspace.start)
+app.on_event("shutdown")(workspace.stop)
 app.include_router(proactive_router)
 app.on_event("startup")(proactive.start)
 
@@ -1270,6 +1278,7 @@ def remove_expired_approvals():
 # ==========================================================
 
 class Chat(BaseModel):
+    session_id: str | None = Field(default=None,pattern=r"^[a-zA-Z0-9_-]{1,64}$")
 
     text: str
     voice_context: list[VoiceTurn] = Field(default_factory=list, max_length=20)
@@ -1313,6 +1322,7 @@ def health():
     phrase = voice_api.latest.get("wake_phrase") if time.monotonic()<voice_api.expires else None
     return {
         "assistant": brand.NAME,
+        "instance": os.getpid(),
         "wake_phrase": phrase if phrase == brand.WAKE else None,
         "status": "online",
         "model": MODEL,
@@ -1421,8 +1431,78 @@ def local_command(text):
 
     return None
 
+from core.context import dialogue_manager as dialogue
+from core.context.session_context import get_session, CFG as CONTEXT_SETTINGS, RESET, CANCEL
+from core.context.action_continuation import finish as finish_context_action
+
+
 @app.post("/chat")
 def chat(request: Chat, http_request: Request):
+    key = http_request.headers.get("X-Memory-Key")
+    if not CONTEXT_SETTINGS["enabled"] or not (request.session_id or key):
+        return dispatch_chat(request,http_request)
+    verify_memory_access(http_request,key)
+    sid = request.session_id or "desktop"
+    cmd = dialogue.clean(request.text)
+    # Engineering cancellation must reach the stop event even during approval.
+    if cmd=="cancel the current engineering task":
+        return dispatch_chat(request,http_request)
+    with agent_lock:
+        remove_expired_approvals()
+        if cmd in RESET or cmd in CANCEL and any(op.get("sid")==sid for op in pending.values()):
+            if cmd in RESET:
+                get_session(sid,reset=True)
+            for token,op in list(pending.items()):
+                if op.get("sid")==sid:
+                    pending.pop(token)
+            if cmd in CANCEL:
+                hud_state.update("STANDBY","Operation cancelled")
+                return {"reply":"Cancelled.","private":True}
+            return {"reply":"Starting fresh. Saved memories are unchanged.","private":True}
+        state = get_session(sid)
+        if pending:
+            return {"reply":"An operation is awaiting approval.","private":True}
+
+        def approve(name,args,action,item,preview=None):
+            token = uuid.uuid4().hex
+            description = f"{name} for {args['project']} / {args['service']}"
+            if preview:
+                description = (f"Run {preview['label']} once in {preview['cwd']} on {preview['url']}? "
+                               "This executes local project code and dependencies.")
+            pending[token] = dict(name=name,arguments=args,preview=preview,expires_at=time.monotonic()+APPROVAL_TIMEOUT,
+                                  sid=sid,owner=state,action=action,item=item,
+                                  voice=http_request.headers.get("X-Orion-Voice")=="1")
+            hud_state.update("AWAITING APPROVAL","Local project operation")
+            prompt = description if preview else "Approval required for "+description+"."
+            return {"reply":prompt,"private":True,
+                    "confirm":{"id":token,"what":description}}
+
+        try:
+            response = dialogue.handle(request.text,state,workspace,execute_tool,approve)
+        except Exception as exc:
+            print("[CONTEXT]",type(exc).__name__,flush=True)
+            return {"reply":"I couldn't verify or complete that project request.","private":True}
+        if response is None:
+            context = state.chat.context(cmd)
+            if context and request.voice_context and request.voice_context[-1].interrupted:
+                context[-1]["interrupted"] = True
+            request = request.model_copy(update={"voice_context":[VoiceTurn(**turn) for turn in context]})
+            response = dispatch_chat(request,http_request,state)
+        state.record(request.text,response)
+        return response
+
+
+def dispatch_chat(request, http_request, state=None):
+    local = workspace_commands.match(request.text)
+    if local:
+        verify_memory_access(http_request, http_request.headers.get("X-Memory-Key"))
+        try:
+            reply = workspace_commands.handle(local,workspace,getattr(app.state,"vision",None),state)
+            if local in {"pause","resume","scan"}:
+                hud_state.add_log("Workspace: "+reply)
+        except Exception:
+            reply = "Workspace unavailable. Check the local dashboard."
+        return {"reply":reply,"private":True}
 
     vision_action = vision_commands.match(request.text)
     if vision_action:
@@ -1544,7 +1624,7 @@ def chat(request: Chat, http_request: Request):
                 )
             }
 
-        voice = http_request.headers.get("X-Orion-Voice") == "1"
+        voice = state is not None or http_request.headers.get("X-Orion-Voice") == "1"
         context = request.voice_context if voice else []
         routed_tools = select_tools(text, TOOLS)
         memory_request = any(
@@ -1792,6 +1872,21 @@ def confirm(request: Confirm):
             "EXECUTING",
             f"Executing {name}"
         )
+
+        if "owner" in operation:
+            state = get_session(operation["sid"])
+            if state is not operation["owner"] or not dialogue.valid(operation["item"]):
+                return {"reply":"Project or conversation changed. Request expired.","private":True}
+            if operation.get("preview"):
+                try:
+                    result = server_manager.start(**arguments,approved_preview=operation["preview"])
+                except (OSError,ValueError):
+                    result = {"success":False,"message":"The local development process failed to start."}
+            else:
+                result = execute_tool(name,arguments)
+            hud_state.update("STANDBY","Project operation complete")
+            return finish_context_action(state,operation["action"],arguments["project"],"",
+                                         arguments["service"],result)
 
         result = execute_tool(
             name,
@@ -2189,6 +2284,11 @@ if __name__ == "__main__":
     owner = SessionLock(r"Local\ArjoOrionBackend")
     try:
         if owner.acquired:
-            uvicorn.run(app, host="127.0.0.1", port=8765, access_log=False)
+            server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=8765, access_log=False))
+            if "--island-supervised" in sys.argv:
+                app.state.restart_server = server
+            server.run()
+            if getattr(app.state, "restarting", False):
+                raise SystemExit(75)
     finally:
         owner.close()

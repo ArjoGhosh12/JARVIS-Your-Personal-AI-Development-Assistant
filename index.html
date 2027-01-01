@@ -464,6 +464,16 @@ footer {text-transform:uppercase;letter-spacing:.24em;line-height:1.8}
 
         <div class="waveform" id="waveform"></div>
 
+        <button id="restartOrion">RESTART ORION</button>
+        <dialog id="restartDialog" style="background:#071827;color:#bcefff;border:1px solid var(--cyan);padding:24px">
+          <form id="restartForm">
+            <h2>Restart ORION?</h2>
+            <p>Voice, the island and the backend will restart. Active tasks may be interrupted.</p>
+            <label>Local memory key <input id="restartKey" type="password" required autocomplete="off"></label>
+            <button type="button" id="restartCancel">Cancel</button>
+            <button type="submit">Restart</button>
+          </form>
+        </dialog>
         <button onclick="toggleFullscreen()">
             FULLSCREEN
         </button>
@@ -814,5 +824,6 @@ connect();
 
 </script>
 
+<script src="/workspace-assets/restart.js"></script>
 </body>
 </html>

@@ -1,0 +1,106 @@
+{
+    "enabled": true,
+    "database_path": "storage/orion_filesystem.db",
+
+    "drive_discovery": {
+        "automatic": true,
+        "include_fixed_drives": true,
+        "include_removable_drives": false,
+        "include_network_drives": false,
+        "refresh_interval_seconds": 60
+    },
+
+    "scanning": {
+        "initial_scan": true,
+        "reconciliation_interval_hours": 12,
+        "catch_up_on_startup": true,
+        "maximum_depth": null,
+        "follow_symbolic_links": false,
+        "follow_junctions": false,
+        "skip_inaccessible_directories": true,
+        "batch_size": 1000,
+        "maximum_concurrent_scans": 1,
+        "incremental_scan": true
+    },
+
+    "monitoring": {
+        "enabled": true,
+        "recursive": true,
+        "detect_created": true,
+        "detect_deleted": true,
+        "detect_modified": true,
+        "detect_moved": true,
+        "detect_renamed": true,
+        "debounce_seconds": 3,
+        "maximum_pending_events": 10000,
+        "recover_missed_events": true
+    },
+
+    "indexing": {
+        "index_files": true,
+        "index_directories": true,
+        "index_file_metadata": true,
+        "index_parent_relationships": true,
+        "index_file_contents": false,
+        "calculate_file_hashes": false,
+        "extract_private_document_contents": false
+    },
+
+    "project_discovery": {
+        "automatic_registration": true,
+        "hardcoded_project_paths": false,
+        "detect_nested_projects": true,
+        "detect_monorepos": true,
+        "detect_projects_without_git": true,
+        "detect_projects_without_manifest": true,
+        "continue_scanning_inside_projects": true,
+        "update_moved_projects": true,
+        "remove_deleted_projects": true,
+        "deletion_grace_period_seconds": 120
+    },
+
+    "exclusions": {
+        "directory_names": [
+            "node_modules",
+            ".venv",
+            "venv",
+            "__pycache__",
+            ".next",
+            ".git",
+            ".cache",
+            "$Recycle.Bin",
+            "System Volume Information"
+        ],
+        "protected_system_directories": true,
+        "credential_directories": true,
+        "application_caches": true,
+        "user_defined_paths": []
+    },
+
+    "search": {
+        "exact_filename": true,
+        "partial_filename": true,
+        "fuzzy_search": true,
+        "extension_search": true,
+        "directory_search": true,
+        "project_search": true,
+        "maximum_results": 50
+    },
+
+    "performance": {
+        "background_priority": true,
+        "target_cpu_percent": 5,
+        "target_memory_mb": 200,
+        "pause_on_low_battery": true,
+        "low_battery_threshold": 20,
+        "yield_during_voice_processing": true
+    },
+
+    "privacy": {
+        "local_storage_only": true,
+        "external_disclosure": false,
+        "read_file_contents_on_request_only": true,
+        "allow_pause_monitoring": true,
+        "allow_clear_index": true
+    }
+}

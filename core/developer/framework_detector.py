@@ -1,6 +1,34 @@
-
 import json
 from pathlib import Path
+
+PYTHON_MAPPING = {
+    "fastapi": "FastAPI",
+    "flask": "Flask",
+    "django": "Django",
+    "streamlit": "Streamlit",
+    "torch": "PyTorch",
+    "tensorflow": "TensorFlow",
+    "ultralytics": "YOLO",
+    "opencv": "OpenCV",
+    "scikit-learn": "Scikit-learn",
+    "langchain": "LangChain",
+    "chromadb": "ChromaDB",
+    "xgboost": "XGBoost",
+    "geopandas": "GeoPandas",
+    "rasterio": "Rasterio",
+    "openwakeword": "OpenWakeWord"
+}
+
+JS_MAPPING = {
+    "next": "Next.js",
+    "react": "React",
+    "vite": "Vite",
+    "express": "Express.js",
+    "@nestjs/core": "NestJS",
+    "vue": "Vue.js",
+    "@angular/core": "Angular",
+    "typescript": "TypeScript"
+}
 
 
 def detect_frameworks(project_path):
@@ -22,20 +50,9 @@ def detect_frameworks(project_path):
                 **package.get("devDependencies", {})
             }
 
-            mapping = {
-                "next": "Next.js",
-                "react": "React",
-                "vite": "Vite",
-                "express": "Express.js",
-                "@nestjs/core": "NestJS",
-                "vue": "Vue.js",
-                "@angular/core": "Angular",
-                "typescript": "TypeScript"
-            }
-
             frameworks.add("Node.js")
 
-            for dependency, framework in mapping.items():
+            for dependency, framework in JS_MAPPING.items():
                 if dependency in dependencies:
                     frameworks.add(framework)
 
@@ -62,25 +79,7 @@ def detect_frameworks(project_path):
                 errors="ignore"
             ).lower()
 
-    python_mapping = {
-        "fastapi": "FastAPI",
-        "flask": "Flask",
-        "django": "Django",
-        "streamlit": "Streamlit",
-        "torch": "PyTorch",
-        "tensorflow": "TensorFlow",
-        "ultralytics": "YOLO",
-        "opencv": "OpenCV",
-        "scikit-learn": "Scikit-learn",
-        "langchain": "LangChain",
-        "chromadb": "ChromaDB",
-        "xgboost": "XGBoost",
-        "geopandas": "GeoPandas",
-        "rasterio": "Rasterio",
-        "openwakeword": "OpenWakeWord"
-    }
-
-    for dependency, framework in python_mapping.items():
+    for dependency, framework in PYTHON_MAPPING.items():
 
         if dependency in python_dependencies:
             frameworks.add(framework)

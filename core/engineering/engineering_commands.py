@@ -44,7 +44,19 @@ def handle(cmd, agent):
         choices = [key for key,p in projects.items() if normalize(name.removesuffix(" project"))
                    in {normalize(n) for n in [key, p.get("name", key), *p.get("aliases", [])]}]
     else:
-        choices = [rows[0]["project"]] if rows and time.time()-rows[0]["updated"] < 300 else list(projects)
+        from core.workspace.workspace_scheduler import workspace
+        active = workspace.active_registered()
+        choices = [rows[0]["project"]] if rows and time.time()-rows[0]["updated"] < 300 else (
+            [active] if active in projects else list(projects))
+    if not choices and cmd.startswith(("analy","create")):
+        from core.project_manager import find_project
+        try:
+            key, project = find_project(name)
+        except ValueError as error:
+            return str(error)
+        if key not in projects:
+            return "Found "+project["path"]+". Engineering access requires an authorized workspace."
+        choices = [key]
     if len(choices) != 1:
         return "Which registered project? Say analyze my project by name first."
     agent.create(choices[0], cmd, [])

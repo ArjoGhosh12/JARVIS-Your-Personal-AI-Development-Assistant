@@ -33,11 +33,56 @@ class ServerManager:
 
     def load_config(self):
 
-        return json.loads(
-            CONFIG_PATH.read_text(encoding="utf-8")
-        )
+        from core.workspace.project_registry import relocate
+        return relocate(json.loads(CONFIG_PATH.read_text(encoding="utf-8")))
+
+    def temporary(self, project):
+        with self.lock:
+            entry = self.processes.get(f"{project}/local-dev")
+            return entry.get("temporary") if entry else None
+
+    def preview(self, project, root):
+        """Only a fixed local CLI invocation is eligible for one-time approval."""
+        from core.workspace.drive_monitor import plain
+        from core.workspace.project_fingerprint import identity
+        import re
+        if not re.fullmatch(r"ws[0-9a-f]{32}",project):
+            return None
+        for name,services in self.load_config().items():
+            if name.casefold()==project.casefold() or any(
+                    Path(v.get("cwd","")).is_relative_to(root) for v in services.values()):
+                return None
+        try:
+            manifest = root/"package.json"
+            if not plain(manifest) or manifest.stat().st_nlink!=1 or manifest.stat().st_size>65536:
+                return None
+            with manifest.open("rb") as handle:
+                package = json.loads(handle.read(65537))
+            scripts = package.get("scripts",{})
+            if any(hook in scripts for hook in ("predev","postdev")):
+                return None
+            command = scripts.get("dev")
+            if command=="next dev":
+                relative,arguments,port = "node_modules/next/dist/bin/next",["dev","--hostname","127.0.0.1","--port","3000"],3000
+            elif command=="vite":
+                relative,arguments,port = "node_modules/vite/bin/vite.js",["--host","127.0.0.1","--port","5173","--strictPort"],5173
+            else:
+                return None
+            node = shutil.which("node.exe" if os.name=="nt" else "node")
+            cli = root/relative
+            if not node or not cli.is_file() or cli.resolve()!=cli or not plain(cli):
+                return None
+            return dict(enabled=True,cwd=str(root),port=port,url=f"http://127.0.0.1:{port}",
+                        command=[node,str(cli),*arguments],label=command,
+                        stamp=[(identity(p),p.stat().st_mtime_ns) for p in (manifest,cli,Path(node))])
+        except (OSError,ValueError,AttributeError,TypeError,RecursionError):
+            return None
 
     def get_service(self, project, service):
+        if service=="local-dev":
+            temporary = self.temporary(project)
+            if temporary:
+                return project,service,temporary
 
         config = self.load_config()
 
@@ -87,13 +132,16 @@ class ServerManager:
 
         return command
 
-    def start(self, project, service):
-
+    def start(self, project, service, *, approved_preview=None):
         with self.lock:
-
-            project, service, config = self.get_service(
-                project, service
-            )
+            if approved_preview is not None:
+                config = self.preview(project,Path(approved_preview["cwd"]))
+                if service!="local-dev" or config!=approved_preview:
+                    return {"success":False,"message":"The proposed development command changed. Request it again."}
+            else:
+                project, service, config = self.get_service(project,service)
+                if config.get("stamp"):
+                    return {"success":False,"message":"A fresh one-time approval is required."}
 
             key = f"{project}/{service}"
 
@@ -150,6 +198,7 @@ class ServerManager:
 
                 output.flush()
 
+                log_start = output.tell()
                 process = subprocess.Popen(
                     command,
                     cwd=str(cwd),
@@ -166,6 +215,8 @@ class ServerManager:
 
             self.processes[key] = {
                 "process": process,
+                "temporary": approved_preview,
+                "log_start": log_start,
                 "project": project,
                 "service": service,
                 "pid": process.pid,
@@ -335,7 +386,10 @@ class ServerManager:
 
             size = file.tell()
 
-            file.seek(max(0, size - 65536))
+            with self.lock:
+                entry = self.processes.get(f"{project}/{service}",{})
+                start = entry.get("log_start",0)
+            file.seek(max(0, size - 65536, start if start<=size else 0))
 
             content = file.read().decode(
                 "utf-8",

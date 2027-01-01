@@ -542,9 +542,13 @@ class SemanticSearch:
                     "error": "Search query is too long."
                 }
 
+            from core.developer.discovery import workspace_root
+            from core.workspace.project_registry import stale
             root = Path(
-                registered_root if registered_root is not None else get_project_root(project)
+                registered_root if registered_root is not None else workspace_root(project) or get_project_root(project)
             ).resolve()
+            if stale(root):
+                return {"success":False,"error":"Workspace changed. Request an approved index refresh."}
 
             project = root.name
 

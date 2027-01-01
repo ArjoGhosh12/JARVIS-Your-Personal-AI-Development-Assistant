@@ -74,6 +74,10 @@ def spoken(view, config, mode="daily"):
         if services is not None:
             lines.append(f"{sum(s['running'] for s in services)} of {len(services)} managed services are running.")
             if mode == "developer":
+                from core.workspace.project_registry import records
+                count = sum(1 for r in records() if r["active"] and not r["missing"])
+                if count:
+                    lines.append(f"{count} available workspace projects.")
                 lines.extend(s["name"] + (" is running." if s["running"] else " is stopped.") for s in services)
         if mode != "developer" and values.get("statistics"):
             stats = values["statistics"]

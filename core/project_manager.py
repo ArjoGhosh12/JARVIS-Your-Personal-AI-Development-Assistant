@@ -14,7 +14,7 @@ CONFIG_PATH = BASE_DIR / "config" / "projects.json"
 RUNNING_SERVICES = {}
 
 
-def load_projects():
+def configured_projects():
 
     with CONFIG_PATH.open(
         "r", encoding="utf-8"
@@ -29,6 +29,11 @@ def load_projects():
     return projects
 
 
+def load_projects(automatic=False):
+    from core.workspace.project_registry import overlay
+    return overlay(configured_projects(), automatic)
+
+
 def normalize(text):
 
     return "".join(
@@ -39,18 +44,31 @@ def normalize(text):
 
 def find_project(name):
 
-    projects = load_projects()
+    projects = load_projects(automatic=True)
 
     target = normalize(name)
 
     matches = [(key, project) for key, project in projects.items()
                if target and target in {normalize(item) for item in
                    (key, project.get("name", key), *project.get("aliases", []))}]
+    if not matches:
+        from core.filesystem.filesystem_search import related
+        matches = [(k,p) for k,p in projects.items() if related(name,p.get("name",k))
+                   or related(name,Path(p.get("path","")).name)]
     if len(matches) == 1:
+        key, project = matches[0]
+        if project.get("automatic"):
+            from core.workspace.project_registry import lookup
+            if lookup(key, automatic=True) != Path(project["path"]):
+                raise ValueError("Workspace location changed. Refresh discovery.")
         return matches[0]
     if matches:
-        raise ValueError("Multiple projects matched. Specify a unique project name.")
+        raise ValueError("Multiple projects matched. "+" | ".join(p.get("path") or p.get("name",k) for k,p in matches[:6]))
 
+    from core.filesystem.filesystem_context import locate
+    suggestions = locate(name)
+    if suggestions:
+        raise ValueError("Possible locations pending verification. "+" | ".join(suggestions))
     raise ValueError(
         f"Project '{name}' is not registered."
     )

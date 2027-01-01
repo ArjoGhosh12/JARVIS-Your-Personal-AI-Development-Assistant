@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico"><title>ORION / Workspace</title><link rel="stylesheet" href="/workspace-assets/workspace.css">
+<script defer src="/workspace-assets/workspace.js"></script><script defer src="/workspace-assets/restart.js"></script></head>
+<body><header><strong>ORION</strong> / WORKSPACE <span id="state">LOCKED</span></header>
+<main><h1>Development workspace</h1>
+<form id="login"><label>Local memory key <input required id="key" type="password" autocomplete="off"></label> <button>Unlock</button></form>
+<p role="status" id="message"></p>
+<div id="content" hidden>
+<nav><button id="pause"></button><button id="scan">Rescan</button><button id="refresh">Refresh view</button><button id="restartOrion">Restart ORION</button><button id="lock">Lock</button></nav>
+<article><h2>Ask ORION</h2>
+<form id="conversation"><label>Shared with desktop voice <input id="utterance" maxlength="800" required placeholder="Open a project in VS Code"></label>
+<button id="ask" type="submit">Send</button> <button type="button" id="fresh">New conversation</button></form>
+<div id="turns" role="log" aria-live="polite"></div></article>
+<section id="overview"></section>
+<article id="filesystem">
+<h2>File System Intelligence</h2>
+<section id="fsStats"></section>
+<div id="fsDrives"></div>
+<form id="fsSearch"><label>Search files, folders or projects <input id="fsQuery" maxlength="200" placeholder="Next.js projects, .pdf, recently modified files"></label> <button>Search</button>
+<button type="button" id="roots">Browse drives</button></form>
+<div id="fsResults" aria-live="polite"></div>
+<form id="target"><input id="folder" required placeholder="Absolute folder path" aria-label="Scan folder path"><button>Scan folder</button></form>
+<button id="rebuild">Rebuild index</button> <button id="delete_index">Delete index and pause</button>
+<details><summary>Recent changes and inaccessible locations</summary><div id="fsEvents"></div></details>
+</article>
+<article><h2>Projects</h2><input id="search" placeholder="Filter name, path or technology" aria-label="Filter projects"><div id="projects"></div></article>
+<section><article><h2>Technology distribution</h2><div id="distribution"></div></article>
+<article><h2>Developer profile</h2><div id="patterns"></div></article></section>
+<article><h2>Knowledge graph</h2><label>Explore a node <select id="node"></select></label><div id="edges"></div></article>
+<section><article><h2>Activity timeline</h2><div id="timeline"></div></article>
+<article><h2>Filesystem changes</h2><div id="events"></div></article></section>
+<article><h2>Recommendations</h2><div id="recommendations"></div>
+<form id="solution"><label>Project <select id="project"></select></label>
+<label>Error category <select id="category"></select></label>
+<label>Solution memory ID <input id="memory" maxlength="36" required></label><button>Link solution</button></form></article>
+<section><article><h2>Monitoring</h2><div id="diagnostics"></div></article>
+<article><h2>Privacy</h2><button id="learning"></button><button id="clear">Clear history</button>
+<form id="retention"><label>History days <input id="days" required type="number" min="1" max="365"></label><button>Save</button></form>
+<form id="exclude"><input id="path" placeholder="Absolute directory path" aria-label="Excluded directory" required><button>Exclude</button></form>
+<details><summary>Excluded directories</summary><div id="excluded"></div></details></article></section>
+</div></main></body></html>

@@ -9,6 +9,10 @@ def resolve_project(project_name):
 
     name = project_name.strip().casefold()
 
+    from core.workspace.project_registry import lookup
+    configured = lookup(name)
+    if configured:
+        return configured
     projects = discover_projects()
 
     exact = [

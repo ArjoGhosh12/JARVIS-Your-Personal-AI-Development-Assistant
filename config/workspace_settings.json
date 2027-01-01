@@ -1,0 +1,119 @@
+{
+    "enabled": true,
+    "database_path": "storage/orion_workspace.db",
+    "discovery": {
+        "enabled": true,
+        "discover_fixed_drives": true,
+        "discover_removable_drives": false,
+        "discover_network_drives": false,
+        "initial_scan": true,
+        "automatic_registration": true,
+        "detect_project_moves": true,
+        "detect_project_renames": true,
+        "remove_deleted_projects_from_active_registry": true,
+        "reconciliation_interval_seconds": 43200,
+        "deletion_grace_period_seconds": 120,
+        "excluded_directories": [
+            "Windows",
+            "Program Files",
+            "Program Files (x86)",
+            "ProgramData",
+            "System Volume Information",
+            "$Recycle.Bin",
+            "AppData",
+            ".git",
+            ".venv",
+            "venv",
+            "node_modules",
+            "__pycache__",
+            ".next",
+            "dist",
+            "build",
+            "vector_db"
+        ],
+        "additional_directories": [],
+        "standard_locations": true
+    },
+    "filesystem_monitor": {
+        "enabled": true,
+        "recursive": true,
+        "debounce_seconds": 5,
+        "maximum_pending_events": 5000,
+        "follow_symbolic_links": false
+    },
+    "project_intelligence": {
+        "detect_languages": true,
+        "detect_frameworks": true,
+        "detect_dependencies": true,
+        "detect_git_repositories": true,
+        "detect_development_services": true,
+        "automatic_rag_indexing": false,
+        "preserve_project_identity": true
+    },
+    "activity_tracking": {
+        "enabled": true,
+        "sample_interval_seconds": 30,
+        "idle_threshold_seconds": 300,
+        "track_active_application": true,
+        "track_active_project": true,
+        "track_development_sessions": true,
+        "track_git_activity": true,
+        "track_keystrokes": false,
+        "track_clipboard": false,
+        "track_browser_history": false,
+        "capture_screenshots": false,
+        "store_raw_terminal_commands": false
+    },
+    "behaviour_learning": {
+        "enabled": true,
+        "learn_language_preferences": true,
+        "learn_framework_preferences": true,
+        "learn_editor_preferences": true,
+        "learn_development_routines": true,
+        "learn_project_relationships": true,
+        "minimum_observations": 5,
+        "minimum_confidence": 0.75,
+        "analysis_interval_seconds": 900
+    },
+    "knowledge_graph": {
+        "enabled": true,
+        "connect_projects": true,
+        "connect_technologies": true,
+        "connect_development_sessions": true,
+        "connect_preferences": true,
+        "connect_authorized_error_solutions": true
+    },
+    "predictions": {
+        "enabled": true,
+        "suggest_recent_projects": true,
+        "suggest_development_workflows": true,
+        "suggest_previous_solutions": true,
+        "automatic_execution": false
+    },
+    "privacy": {
+        "local_storage_only": true,
+        "store_source_code": false,
+        "store_sensitive_file_contents": false,
+        "external_data_disclosure": false,
+        "raw_activity_retention_days": 30,
+        "aggregate_retention_days": 365,
+        "allow_pause_monitoring": true,
+        "allow_delete_learned_patterns": true
+    },
+    "performance": {
+        "maximum_concurrent_scans": 1,
+        "maximum_cpu_percent": 10,
+        "maximum_memory_mb": 200,
+        "pause_on_low_battery": true,
+        "low_battery_threshold": 20,
+        "background_priority": true
+    },
+    "notifications": {
+        "new_project": true,
+        "deleted_project": false,
+        "project_moved": true,
+        "new_pattern": false,
+        "voice_notifications": false,
+        "dynamic_island_notifications": true
+    }
+}

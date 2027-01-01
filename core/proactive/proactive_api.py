@@ -27,7 +27,11 @@ def status():
 
 @router.get("/observations")
 def observations():
-    return dict(system=scheduler.metrics,context=scheduler.context)
+    from core.workspace.workspace_scheduler import workspace
+    return dict(system=scheduler.metrics,context=scheduler.context,
+                workspace=workspace.status,active_editor=bool(workspace.current),
+                discovery=dict(scanning=workspace.full_scan,last_scan=getattr(workspace.index,"last",None),
+                               watch_errors=workspace.watcher.failed,overflow=workspace.watcher.dropped))
 
 
 @router.get("/events")

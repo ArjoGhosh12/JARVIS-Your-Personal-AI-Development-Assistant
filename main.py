@@ -56,7 +56,7 @@ class Orion:
         self.device_override = os.getenv("ORION_MIC_DEVICE", "").strip()
         device = int(self.device_override) if self.device_override else cfg["audio"]["input_device"]
         self.source = AudioStream(device, self.data)
-        self.session = Conversation(cfg["conversation"])
+        self.session = Conversation(dict(cfg["conversation"],managed_session=True))
         wake = cfg["wake_word"]
         self.gate = WakeGate(wake["confidence_threshold"], wake["cooldown_seconds"])
         self.wake_word = WakeWordDetector(self.gate.threshold)
@@ -272,6 +272,14 @@ class Orion:
             reply = response.get("reply", "Engineering unavailable.")
             self.speak(reply, private=True)
             return reply
+        from core.context.session_context import RESET, CANCEL
+        if cmd in RESET | CANCEL:
+            self.session.end()
+            self.session.phase = "initial"
+            response = self.assistant.ask(command)
+            reply = response.get("reply","Unable to reset the conversation.")
+            self.speak(reply,private=True)
+            return reply
         reply = local(cmd, self)
         if reply is not None:
             self.session.dialogue.clear()
@@ -338,7 +346,7 @@ class Orion:
                 )
 
                 self.speak(
-                    result.get("reply", "Completed.")
+                    result.get("reply", "Completed."), private=result.get("private",False)
                 )
 
             else:
@@ -375,6 +383,8 @@ class Orion:
                 return
             if cmd in {"go to sleep", "standby", "go to standby", "stop listening",
                        "goodbye", "cancel", "cancel conversation", "end conversation"}:
+                if cmd in {"cancel","cancel conversation","end conversation"}:
+                    self.assistant.ask("clear conversation context" if cmd=="end conversation" else "cancel that")
                 self.speak("Entering standby mode.")
                 if self.interrupted and self.resume():
                     continue

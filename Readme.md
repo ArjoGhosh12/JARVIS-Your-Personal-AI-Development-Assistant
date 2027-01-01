@@ -156,6 +156,97 @@ python -B test_memory_database.py
 
 Some other test scripts access live APIs, devices, services or project indexes. Review them before running. Mocked tests cannot establish microphone accuracy or behavior across every Windows application. OCR struggles with tiny text, custom canvases and diagrams. UI Automation can time out or expose only part of a page. Static analysis is heuristic and cannot prove the absence of defects.
 
+## Phase 6.2 | Adaptive Workspace Intelligence and Behavioural Learning
+
+ORION (Operational Reasoning and Intelligent Orchestration Network) discovers development projects and builds a local profile from foreground editor sessions. Open **[Workspace](http://127.0.0.1:8765/workspace)** on the backend machine. Unlock it with the existing `ORION_MEMORY_KEY` (at least 32 characters). The static page contains no workspace data. Both reads and changes at `/api/workspace` require loopback access and `X-Memory-Key`. The key stays in page memory. Lock or reload to discard it. Use Refresh view to see background scan results.
+
+### Restart ORION
+
+Use **Restart ORION** on the command center or unlocked workspace dashboard. Confirm with the local memory key on the command center. The workspace uses its existing authenticated session. The desktop supervisor restarts the backend, voice engine and Dynamic Island. Active tasks may be interrupted. The dashboard waits up to 90 seconds to reconnect. Direct backend launches do not support this control.
+
+### Phase 6.2.2 - Conversational project actions
+
+Voice and **Ask ORION** on the unlocked workspace dashboard share the authenticated `desktop` session. Clients can send a separate `session_id` with the local memory key. The backend keeps up to 32 sessions in RAM. A microphone timeout, wake word or interrupted response does not create a new backend session. Restarting ORION clears short-term state. Say "new conversation" to reset it without deleting saved memory. Say "never mind" or "cancel that" to drop a pending clarification.
+
+The defaults in `config/context_settings.json` keep 30 recent turns and 30 recent entities per type. The idle timeout is 30 minutes. Clarifications expire independently after five minutes. These settings take effect on backend startup. Short ordinary conversational pairs may accompany a tool-free Groq follow-up. Private project results, aliases, local paths and log evidence stay in the local continuation flow. Historical messages cannot authorize execution.
+
+| Example | Behavior |
+| --- | --- |
+| Open my project in VS Code. / Personal portfolio. | Fills the project slot while keeping the selected application. |
+| Open the one using Next.js in VS Code. / The second one. | Uses workspace technology evidence and asks about competing matches. |
+| Open the previous project. / No, the other project. | Uses recent references and the last candidate list. |
+| Call this project studio. | Saves an explicit alias against the selected registry key. |
+| Find my guide.md. / Open the same file in VS Code. | Checks the indexed file identity and current availability before launching. |
+| Open the project I opened yesterday in VS Code. | Uses recorded local opening events. Filesystem timestamps do not establish an opening. |
+| Start its development server. / Open it in Chrome. | Requires approval for startup and checks managed process and port status before browser launch. |
+| Check the errors. / Explain the second error. / Stop the server. | Requires approval to read recent service logs or stop a process. Explanations use recognized error categories from that result. |
+
+The local resolver uses configured labels, verified workspace paths, previous names, package metadata, confirmed aliases and bounded directory checks. Matching thresholds and candidate limits are configurable under `entity_resolution`. Descriptions are untrusted search evidence. Alias matches never transfer service permissions. An explicit saved editor preference can supply a missing application. Search and opening events do not establish that an editor finished loading a project.
+
+Enabled managed services keep their existing rules. For an automatically discovered project without service configuration, ORION may propose a single supervised loopback launch for an installed Next.js or Vite CLI when the manifest has a plain `next dev` or `vite` development script without pre/post hooks. Review the path before approving. This runs local project code and dependencies. It does not install packages or write service configuration. Changes to the proposal require fresh approval. Other scripts require configured services.
+
+Run `python -B -m unittest test_contextual_intelligence test_voice_dialogue test_workspace_intelligence test_filesystem_intelligence` in the ORION environment.
+
+### Phase 6.2.1 - File System Intelligence
+
+The existing FastAPI workspace worker runs under a Windows session mutex. It enumerates mapped drive letters through GetLogicalDrives and GetDriveTypeW, filters by drive type, and checks for changes every minute. It uses the launching user's permissions. The worker walks eligible roots iteratively with os.scandir and a disk-backed SQLite work queue. A project never ends traversal. Independent siblings, nested packages, Git worktrees and projects without Git are eligible. The workspace registry remains the source of project IDs and historical associations.
+
+**Configuration.** Restart the backend after editing JSON. In `config/filesystem_settings.json`, use `drive_discovery.include_fixed_drives` (default on), `include_removable_drives` and `include_network_drives` (both default off). Network support covers mapped drives. Use `exclusions.directory_names` and `exclusions.user_defined_paths` for additional exclusions. The workspace dashboard also saves absolute exclusions. The scanner skips dot directories, protected OS and credential locations, dependency/build trees, detected virtual environments, reparse points and offline placeholders. Some legitimate projects under excluded names will be skipped. Discovery cannot override ACLs. The workspace settings still govern registration, archival grace, activity and learning. Fields describing fixed safety properties in the configuration templates do not enable content collection, execution or link following.
+
+**Storage and recovery.** The local `storage/orion_filesystem.db` uses WAL, indexed case-folded path and parent keys, display paths, physical IDs where available, metadata, availability, observed times and generations. SQLite FTS5 trigram name matching falls back to ordinary SQL when unavailable. Enumeration batches commit incrementally. Readers may see partial coverage during a scan. Only a completed listing and a direct absence check allow a deletion mark. The last successful completion advances when the work queue drains with the scanned roots online. Failed or interrupted runs leave a pending generation for startup recovery. The default interval is 12 hours after completion, configurable through `scanning.reconciliation_interval_hours`. Changes while closed may wait until the next run. Use Rescan to catch up immediately.
+
+**Monitoring.** A recursive overlapped ReadDirectoryChangesW request runs per eligible root using pywin32. Both sides of moves invalidate their parents. Debounced changes refresh immediate listings and queue new or relocated subtrees. A verified directory move can rewrite descendant paths in one transaction. Overflow requests reconciliation of the affected root. Check watch errors and inaccessible locations in the dashboard. A denied root watch may leave a drive dependent on reconciliation. The most recent 40 notifications and access errors are kept in memory. Monitoring settings include `enabled`, `debounce_seconds` and `maximum_pending_events`.
+
+**Search and privacy.** Open the workspace dashboard at `http://127.0.0.1:8765/workspace` and unlock with the existing memory key. File System Intelligence supports drive browsing, 50-row pages, folder scans, exclusions, pause/resume, rebuild and confirmed metadata deletion. Deletion clears the index tables and pauses discovery. It leaves user files, project history and memories intact. Rebuild after excluding a location to remove older metadata. Search uses names, paths, extensions, technology evidence and modification times. Fuzzy fallback considers a bounded pool. File type and research results are candidates, not assertions about contents. Discovery reads only selected dependency manifests (up to 64 KiB per file). No document bodies or file embeddings are stored. Use Check text to authorize a one-time phrase check on a selected UTF-8 .txt, .md or .tex file up to 1 MiB. Only the match result is returned. Existing explicitly authorized project RAG remains separate.
+
+Project evidence includes manifests, build configs, solution files, Git, notebooks, CUDA and supported source layouts. Next.js signals include next.config files, actual dependency keys and next-env.d.ts with app or pages. Names are matched by exact alias first, then descriptive tokens. Multiple matches require disambiguation. A missing project can trigger a targeted recheck. A source file timestamp change during an active, non-idle editor session contributes at most one modification observation per session. Background writes alone do not create development sessions.
+
+* The registry uses SQLite WAL at `storage/orion_workspace.db` by default. It overlays configured paths in memory. The original JSON files stay intact. Automatic entries are available for local listing, opening, screen matching and approved RAG requests. Automatic discovery alone does not grant engineering execution or managed service permissions. Configured projects retain the existing approval rules. The engineering dashboard and commands can use an active configured project. Developer briefings include a workspace count, proactive observations expose monitoring state and the HUD logs local monitoring controls.
+* Same-volume moves use volume and directory identity, creation time where available, prior paths and a check of the old location. Manifest fingerprints support change detection. Git presence is recorded without reading remote credentials. Separate clones keep distinct IDs. A cross-volume copy or an ambiguous move may produce a new ID or require manual review. Verified moves redirect configured service working directories under the old root. Command arguments and running processes are left alone. Affected RAG indexes are flagged stale until a complete authorized refresh. ORION never migrates or deletes old vectors automatically.
+* Missing projects are checked again after `deletion_grace_period_seconds` (120 by default). The worker needs a matching volume and accessible ancestor. A missing root, offline drive or access error can defer archival. Archival preserves metadata, previous paths and memory. It never removes project files.
+
+### Activity, learning and privacy
+
+Windows foreground process metadata and the screen-awareness editor matcher identify uniquely matched editor workspaces. The activity tracker samples every 30 seconds by default and uses Windows last-input timing. Only consecutive samples with fresh input receive credit. Changing projects, losing focus, throttling or reaching the idle threshold (300 seconds) breaks continuity. Brief switches, custom editor titles and terminal-only work can be missed. Durations are estimates. A language or framework receives the time of a session on a project using it, so these totals can overlap.
+
+The workspace worker stores project metadata, session times, editor labels and authorized links. It does not store window titles, source text, screenshots, input contents, clipboard data, browser history, raw commands or Git remote URLs. Manifest text is untrusted and processed locally. The database contains private paths and is protected by the local account's file permissions. No developer profile is appended to general external model requests.
+
+The local profile uses up to 5,000 recent qualifying sessions and 500 solution links. Each observation has a 30-day half-life. Confidence is decayed weight divided by weight plus one. Defaults require five observations and 0.75 confidence. Workflows describe editor/project pairings and switches. The graph combines persisted SQLite relationships and derived preferences. Explore a node and click either endpoint to navigate. The display limits observed relationships to 1,000 groups. Duplicate display names can be ambiguous.
+
+* Correct an inference to specify a workspace preference. Forget suppresses that value during recomputation. Existing explicit memory values for `preferred_editor`, `preferred_language` and `preferred_framework` take precedence and remain managed in Memory.
+* Link an existing solution memory UUID to a project and error category in the dashboard. After an authorized screen diagnosis, ask about the error to retrieve a matching solution reference. Only existing screen context is consulted. No new capture is requested. Recommendations never execute actions.
+* Pause stops monitoring. Disabling learning suppresses inference while allowing session records to continue. Re-enabling learning can use retained sessions. Set retention from 1 to 365 days (default 30). Confirming a shorter period prunes old sessions, events and solution links immediately. Clear history requires confirmation and removes those records, while preserving project records, explicit preferences, suppression choices and the original memories. Dashboard settings persist across restarts. Configuration file changes take effect on the next normal backend start.
+* CPU and working-set growth targets in `performance` reduce batch rates under load. The worker checks HUD voice state between batches and yields during active speech. These are soft targets. CPU and RSS measurements include the backend process. The dashboard also reports database size, scan duration, queue size and watch failures.
+
+### Local voice commands
+
+Workspace commands use the authenticated local chat route and private speech before general model reasoning.
+
+| Purpose | Example phrases |
+| --- | --- |
+| Discovery | What projects do I have? / Discover all my projects. / Refresh your workspace knowledge. |
+| Context | Which project am I working on? / Where is my latest project? / Which projects use FastAPI? |
+| Activity | Which projects did I work on today? / Which project was I working on yesterday? / Show my development activity. |
+| Profile | Show my developer profile. / What have you learned about my coding habits? / What technologies do I use most? / What programming languages do I frequently use? |
+| Recall | Have I encountered this error before? |
+| Controls | Open workspace dashboard. / Pause workspace monitoring. / Resume workspace monitoring. |
+| Deletion | Clear my development activity history. / Forget this learned pattern. |
+
+To clear history, follow the prompt with **Confirm clear my development activity history** within 30 seconds. After a single inferred result, request Forget within one minute and confirm with **Confirm forget this learned pattern** within 30 seconds. Use the dashboard when several patterns match.
+
+| Filesystem task | Example phrases |
+| --- | --- |
+| Projects | Find my personal portfolio website. / Where are my projects? / Find all my Next.js projects. / Which projects have I recently modified? |
+| Metadata | Find my resume. / Find my research papers. / Find all my CUDA files. / What files did I create today? |
+| Reconciliation | Scan my laptop. / Refresh your filesystem knowledge. / When did you last scan my laptop? / How many files have you indexed? |
+| Controls | Pause filesystem monitoring. / Resume filesystem monitoring. / Open filesystem dashboard. / Show me my laptop folder structure. |
+
+Speech lists up to five paths. Use the dashboard for additional results. Recent queries use a 30-day window. File timestamps alone cannot establish who made a change.
+
+Run `python -B -m unittest test_workspace_intelligence test_filesystem_intelligence` in the ORION environment. The tests use temporary projects, mocked foreground observations, isolated SQLite databases and a Windows-only change notification check.
+
 ## Development roadmap
+
+Follow-up work includes additional editor title formats, user-reviewed cross-volume identity recovery and longer laptop battery and voice latency measurements.
 
 Extend recorded voice and multi-monitor regression coverage, improve language-specific diagnostics and replace deprecated FastAPI startup hooks with lifespan management.

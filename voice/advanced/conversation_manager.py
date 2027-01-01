@@ -68,7 +68,7 @@ class Conversation:
             self.dialogue.clear()
             return []
         # Keep whole pairs and always prefer the most recent exchanges.
-        pairs, budget = [], 6000
+        pairs, budget = [], self.options.get("context_characters",6000)
         for turn in reversed(self.dialogue):
             budget -= len(turn["question"]) + len(turn["answer"])
             if budget < 0:
@@ -127,6 +127,9 @@ class Conversation:
     def resolve(self, cmd):
         if self.phase in ("followup", "resuming") and time.monotonic() > self.deadline:
             self.end()
+        # The authenticated backend resolves non-destructive references using verified entities.
+        if self.options.get("managed_session") and cmd in {"open it","open that","open that one","launch it"}:
+            return None
         if cmd in ("forget this conversation", "clear conversation context", "start over", "new topic"):
             self.end()
             self.phase = "initial"

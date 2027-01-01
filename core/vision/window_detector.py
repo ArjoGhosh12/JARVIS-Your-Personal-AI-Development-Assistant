@@ -86,6 +86,17 @@ def identity(hwnd):
     return pid, exe
 
 
+def editor_project(exe, title, roots, hits):
+    parts = re.split(r" [-—] ",title)
+    workspace_only = (len(parts) == 2 and exe.lower() == "code.exe"
+                      and parts[-1].casefold() == "visual studio code")
+    if len(parts)>=3 or workspace_only:
+        workspace = parts[-2].casefold()
+        hits = [k for k,path in roots.items() if workspace in
+                (k.casefold(),path.name.casefold(),str(path).casefold())]
+    return hits
+
+
 def active():
     import win32gui as gui, win32api, psutil
     with physical():
@@ -117,20 +128,14 @@ def active():
             try:
                 cwd = Path(psutil.Process(pid).cwd()).resolve()
                 roots = {}
-                for key,entry in load_projects().items():
+                for key,entry in load_projects(automatic=True).items():
                     try:
                         roots[key] = get_project_path(entry)
                     except (OSError,KeyError,ValueError):
                         continue
                 hits = [k for k,path in roots.items() if cwd==path]
                 if category=="editor":
-                    parts = re.split(r" [-—] ",gui.GetWindowText(hwnd))
-                    workspace_only = (len(parts) == 2 and exe.lower() == "code.exe"
-                                      and parts[-1].casefold() == "visual studio code")
-                    if len(parts)>=3 or workspace_only:
-                        workspace = parts[-2].casefold()
-                        hits = [k for k,path in roots.items() if workspace in
-                                (k.casefold(),path.name.casefold(),str(path).casefold())]
+                    hits = editor_project(exe, gui.GetWindowText(hwnd), roots, hits)
                 if len(hits)==1:
                     project = hits[0]
             except Exception:

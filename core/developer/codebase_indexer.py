@@ -213,7 +213,8 @@ class CodebaseIndexer:
 
             try:
 
-                root = get_project_root(project)
+                from core.developer.discovery import workspace_root
+                root = workspace_root(project) or get_project_root(project)
 
                 root = Path(root).resolve()
 
@@ -490,6 +491,9 @@ class CodebaseIndexer:
                     )
                 }
 
+                if scan_complete:
+                    from core.workspace.project_registry import indexed
+                    indexed(root)
                 print(
                     "[INDEXER] Indexing finished.",
                     flush=True
@@ -514,11 +518,12 @@ class CodebaseIndexer:
     # ------------------------------------------------------
 
     def index_status(self, project):
+        from core.developer.discovery import workspace_root
 
         try:
 
             root = Path(
-                get_project_root(project)
+                workspace_root(project) or get_project_root(project)
             ).resolve()
 
             return vector_store.project_statistics(

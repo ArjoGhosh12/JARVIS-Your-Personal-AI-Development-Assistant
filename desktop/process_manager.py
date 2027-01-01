@@ -35,7 +35,7 @@ class ProcessManager:
 
             return False
 
-    def start_backend(self):
+    def start_backend(self, *, supervised=False):
 
         if self.backend_ready():
 
@@ -48,7 +48,8 @@ class ProcessManager:
             [
                 sys.executable,
                 "-u",
-                str(BASE_DIR / "orion.py")
+                str(BASE_DIR / "orion.py"),
+                *(["--island-supervised"] if supervised else [])
             ],
             cwd=str(BASE_DIR)
         )
