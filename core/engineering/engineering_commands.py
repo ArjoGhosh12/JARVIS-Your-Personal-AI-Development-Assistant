@@ -2,7 +2,7 @@ from core import identity as brand
 import re
 import time
 import webbrowser
-from core.project_manager import load_projects, normalize
+from core.project_manager import load_projects
 
 URL = "http://127.0.0.1:8765/engineering"
 
@@ -39,25 +39,27 @@ def handle(cmd, agent):
             return "Opening engineering. Latest session " + task["state"]
         return "Opening engineering. No sessions yet."
     projects = load_projects()
+    from core.context.session_context import current
+    state = current.get()
+    from core.context.project_resolver import verified_project
+    from core.workspace.workspace_scheduler import workspace
     if cmd.startswith(("analy","create")):
-        name = re.sub(r"^(?:analy[sz]e (?:my )?|create an implementation plan for )", "", cmd)
-        choices = [key for key,p in projects.items() if normalize(name.removesuffix(" project"))
-                   in {normalize(n) for n in [key, p.get("name", key), *p.get("aliases", [])]}]
+        reference = re.sub(r"^(?:analy[sz]e |create an implementation plan for )", "", cmd)
+    elif state and state.active_project:
+        reference = "it"
+    elif rows and time.time()-rows[0]["updated"] < 300:
+        reference = rows[0]["project"]
     else:
-        from core.workspace.workspace_scheduler import workspace
-        active = workspace.active_registered()
-        choices = [rows[0]["project"]] if rows and time.time()-rows[0]["updated"] < 300 else (
-            [active] if active in projects else list(projects))
-    if not choices and cmd.startswith(("analy","create")):
-        from core.project_manager import find_project
-        try:
-            key, project = find_project(name)
-        except ValueError as error:
-            return str(error)
-        if key not in projects:
-            return "Found "+project["path"]+". Engineering access requires an authorized workspace."
-        choices = [key]
-    if len(choices) != 1:
-        return "Which registered project? Say analyze my project by name first."
-    agent.create(choices[0], cmd, [])
+        reference = workspace.active_registered() or (next(iter(projects)) if len(projects)==1 else None)
+    if not reference:
+        return "Which registered project should I inspect?"
+    try:
+        key,item = verified_project(reference,state=state,ws=workspace)
+    except ValueError as error:
+        return str(error)
+    if key not in projects:
+        return "Engineering access requires an authorized workspace."
+    agent.create(key,cmd,[])
+    if state and state.activate(key,item):
+        state.success("engineering",key)
     return "Starting local inspection. Specify the desired behaviour and files in Engineering for edits."

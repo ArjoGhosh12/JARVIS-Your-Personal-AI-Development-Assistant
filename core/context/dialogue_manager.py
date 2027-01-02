@@ -26,8 +26,12 @@ def default_app(ws):
 
 
 def request_slot(state,plan,text):
+    reason = "multiple_candidates" if plan.choices or plan.services else ",".join(plan.unresolved)
+    state.emit("CLARIFICATION_REQUIRED","slot_filling",reason)
     if CFG["pending_intents"]["enabled"]:
+        plan.prompt = text
         state.pending = plan
+        state.emit("PENDING_INTENT_CREATED","clarification")
     return reply(text)
 
 
@@ -41,6 +45,31 @@ def choose(state,plan,items,keys):
 def handle(text,state,ws,run,approve):
     cmd = clean(text)
     plan = state.pending
+    recall = state.recall(cmd)
+    if recall:
+        return recall
+    selection = re.fullmatch(r"(?:what (?:is|was) |show )?(?:the )?(first|second|third|fourth|fifth)(?: result| one)",cmd)
+    if selection and not plan and state.focus=="reminders":
+        n = ordinal(selection[1])
+        rows = state.entities["reminders"]["items"]
+        if n<len(rows):
+            state.entities["reminders"]["selected"] = rows[n]["id"]
+            return reply(str(rows[n]["title"])+" / "+str(rows[n]["scheduled_at"]))
+        return reply("That reminder was not in the returned list.")
+    if selection and not plan and state.search_results:
+        from core.filesystem.filesystem_commands import select_result
+        n = ordinal(selection[1])
+        if n>=len(state.search_results) or not select_result(state,n):
+            return reply("That result is unavailable.")
+        return reply(state.search_results[n]["path"])
+    if cmd in {"when was it last modified","tell me when it was last modified"} and state.focus=="file":
+        from core.workspace.project_fingerprint import identity
+        from datetime import datetime
+        item = state.entities.get("file",{})
+        path = Path(item.get("path",""))
+        if path.is_file() and identity(path)==item.get("fid"):
+            return reply("Last modified "+datetime.fromtimestamp(path.stat().st_mtime).isoformat(timespec="minutes"))
+        return reply("That file is no longer available at its verified location.")
     state.intent = ""
     if cmd in CANCEL:
         state.pending = None
@@ -65,7 +94,14 @@ def handle(text,state,ws,run,approve):
             kind,hint = state.errors[n]
             return reply(kind+". "+hint)
         return reply("I don't have that error in a verified log result.")
+    cmd = cmd.replace("the project we were discussing","the same project").replace("the file you just found","the same file")
+    if cmd=="open the website we opened" and state.service:
+        cmd = "open it in chrome"
+    if cmd in {"the previous error","explain the previous error"} and state.errors:
+        return reply(". ".join(state.errors[-1]))
     parsed = parse(cmd,bool(state.projects or plan))
+    if parsed and parsed[0] in ("start","stop","restart"):
+        state.emit("SERVER_COMMAND_DETECTED","intent_parser",parsed[0])
     correction = re.match(r"^(?:actually|no[, ]+|use )",text.lower()) or "instead" in text.lower()
     if parsed and parsed[1]=="it" and plan and not plan.project and not cmd.startswith("use "):
         plan = Pending(parsed[0],parsed[2])
@@ -118,7 +154,10 @@ def handle(text,state,ws,run,approve):
     else:
         return None
     state.pending = None
+    if state.turn_meta and state.turn_meta[-1]["pending"]:
+        state.emit("PENDING_INTENT_RESOLVED","clarification")
     state.intent = plan.action
+    state.emit("INTENT_RESOLVED","local",plan.action)
     items = catalog()
     if not plan.project:
         keys = []
@@ -146,9 +185,8 @@ def handle(text,state,ws,run,approve):
         plan.project = keys[0]
         if not plan.choices and subject not in REFERENCES:
             state.alternatives = ()
-    if plan.project not in items or not valid(items[plan.project]):
+    if plan.project not in items or not state.activate(plan.project,items[plan.project]):
         return request_slot(state,Pending(plan.action,plan.application),"That project is unavailable. Which project?")
-    state.reference(plan.project)
     if plan.action=="open" and not plan.application:
         plan.application = default_app(ws)
         if not plan.application:

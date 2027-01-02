@@ -45,8 +45,17 @@ def catalog():
                 for k,v in pm.load_projects(automatic=True).items() if v.get("path")}
     for row in project_registry.records():
         key = row["registered"] or row["id"]
-        if key not in projects or not row["active"] or row["missing"]:
+        if not row["active"] or row["missing"]:
             continue
+        if key not in projects:
+            # A previously configured workspace can outlive its manual entry.
+            # Keep its discovery ID and labels without inheriting service overrides.
+            if not project_registry.verified(row):
+                continue
+            key = row["id"]
+            name = row["custom"] or row["name"]
+            projects[key] = dict(name=name,path=row["path"],automatic=True,tech=[],
+                                 labels=[name,Path(row["path"]).name,row["registered"] or name])
         item = projects[key]
         info = json.loads(row["info"])
         item["labels"].extend([row["name"],row["custom"] or "",*info.get("package_labels",[])])
@@ -75,6 +84,25 @@ def valid(item):
             not item.get("identity") or identity(path)==item["identity"])
     except OSError:
         return False
+
+
+def search_project_key(row, items):
+    """Bind a displayed project or directory to exactly one current catalog entry."""
+    if not row["directory"]:
+        return None
+    path = Path(row["path"])
+    matches = []
+    for key,item in items.items():
+        if Path(item["path"]) != path or not valid(item):
+            continue
+        # Index entry IDs and workspace project IDs are separate namespaces.
+        if row.get("fid"):
+            if row["fid"] != item.get("identity"):
+                continue
+        elif row.get("id") != item.get("pid"):
+            continue
+        matches.append(key)
+    return matches[0] if len(matches)==1 else None
 
 
 def rank(query,items):
@@ -126,7 +154,39 @@ def targeted(ws,query,items):
 
 
 def resolve(query,state,ws,items):
+    state.emit("PROJECT_RESOLUTION_STARTED","shared_resolver")
+    keys = _matches(query,state,ws,items)
+    keys = [k for k in dict.fromkeys(keys) if k in items and valid(items[k])]
+    active = state.active_project or {}
+    if active.get("key") in keys and state.focus!="search":
+        keys.sort(key=lambda k:k!=active["key"])
+        state.emit("ACTIVE_PROJECT_RETRIEVED","verified_identity")
+    if len(keys)>1:
+        state.emit("PROJECT_RESOLUTION_AMBIGUOUS","registry","multiple_candidates")
+    if keys:
+        state.emit("CONTEXT_ENTITY_MATCH","recent" if keys[0]==active.get("key") else "registry")
+    state.emit("PROJECT_RESOLUTION_COMPLETED","shared_resolver","matched" if keys else "unavailable")
+    return keys
+
+
+def _matches(query,state,ws,items):
+    if query in items and valid(items[query]):
+        return [query]
+    if query in {"current project","my current project","active project","its","this","that one","this project","this repository","my repository","my project","the repository","my repo","the repo"}:
+        query = "it"
     if query in {"it","that","that one","that project","this project","the same project","the project","this one"}:
+        if state.focus=="search":
+            # Keep the displayed order. Ordinals must refer to those same rows.
+            keys = [search_project_key(row,items) for row in state.search_results]
+            return keys if all(keys) else []
+        active = state.active_project
+        if active and active["key"] in items:
+            key = active["key"]
+            if active.get("identity") and active["identity"]!=items[key].get("identity"):
+                return []
+            if valid(items[key]):
+                state.active_project.update(path=items[key]["path"],name=items[key]["name"])
+                return [key]
         if state.projects and query!="this project":
             return list(state.projects)[-1:]
         if ws.current:
@@ -163,6 +223,14 @@ def resolve(query,state,ws,items):
         if row:
             alias = row[0]
     matches = rank(query,items)
+    if not matches and state.active_project and len(terms(query))>1:
+        # A spoken qualifier can differ from the folder name. Require a
+        # distinctive shared word, and keep competing projects visible.
+        words = {t for t in terms(query) if len(t)>=5}
+        related = [k for k,v in items.items() if any(words.intersection(terms(label))
+                   for label in v["labels"]) and valid(v)]
+        if state.active_project["key"] in related:
+            matches = related
     if alias in items and valid(items[alias]) and alias not in matches:
         matches.insert(0,alias)
     if not matches and ws.index is not None and not ws.paused:
@@ -187,3 +255,33 @@ def resolve(query,state,ws,items):
         matches = rank(query,items)
     return matches
 
+
+
+def verified_project(reference, *, state=None, ws=None):
+    """Resolve a name, workspace ID, catalog record or absolute directory to one live record."""
+    from .session_context import current, Session
+    if ws is None:
+        from core.workspace.workspace_scheduler import workspace as ws
+    state = state or current.get() or Session()
+    items = catalog()
+    record = reference if isinstance(reference,dict) else {}
+    value = str(record.get("key") or record.get("id") or record.get("pid") or record.get("path") or reference)
+    path = Path(value)
+    if path.is_absolute():
+        keys = [k for k,v in items.items() if Path(v["path"])==path and valid(v)]
+        if not keys and ws.index is not None and not ws.paused:
+            targeted(ws,path.name,items)
+            items = catalog()
+            keys = [k for k,v in items.items() if Path(v["path"])==path and valid(v)]
+    else:
+        keys = [k for k,v in items.items() if v.get("pid")==value and valid(v)]
+        if not keys:
+            keys = resolve(value.casefold() if value not in items else value,state,ws,items)
+    if len(keys)!=1:
+        raise ValueError("Multiple verified projects matched." if keys else "No verified project matched.")
+    key = keys[0]
+    item = items[key]
+    if record.get("path") and Path(record["path"])!=Path(item["path"]) or (
+            record.get("identity") and record["identity"]!=item.get("identity")):
+        raise ValueError("Project identity changed.")
+    return key,item

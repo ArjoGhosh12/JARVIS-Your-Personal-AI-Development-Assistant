@@ -77,6 +77,8 @@ from hud.state import hud_state
 
 from core.project_manager import (
     list_projects,
+    start_project,
+    open_and_start_project,
     open_project,
     open_project_folder
 )
@@ -171,8 +173,11 @@ def open_app(name):
     if not command:
         return f"Unknown application. Available: {', '.join(APPS)}"
 
-    subprocess.Popen(command, shell=True)
-
+    process = subprocess.Popen(command, shell=True)
+    state = current.get()
+    if state:
+        state.application = name
+        state.result("open_app","application",name=name,launcher_pid=process.pid)
     return f"Launch requested for {name}"
 
 
@@ -340,79 +345,6 @@ def run_command(command):
 # ==========================================================
 # 5. MANAGED PROJECT OPERATIONS
 # ==========================================================
-
-def start_project(name):
-
-    config = server_manager.load_config()
-
-    matches = [
-        project for project in config
-        if project.casefold() == name.strip().casefold()
-    ]
-
-    if len(matches) != 1:
-
-        return {
-            "success": False,
-            "message": "No exact configured project found.",
-            "available_projects": list(config)
-        }
-
-    project = matches[0]
-
-    results = []
-
-    for service, details in config[project].items():
-
-        if not details.get("enabled", False):
-            continue
-
-        try:
-
-            result = server_manager.start(
-                project,
-                service
-            )
-
-        except Exception as error:
-
-            result = {
-                "success": False,
-                "error": str(error)
-            }
-
-        results.append({
-            "service": service,
-            "result": result
-        })
-
-    return {
-        "success": bool(results) and all(
-            item["result"].get("success", False)
-            for item in results
-        ),
-        "project": project,
-        "services": results,
-        "message": (
-            "Service launch attempts completed."
-            if results
-            else "No enabled services configured."
-        )
-    }
-
-
-def open_and_start_project(name):
-
-    editor_result = open_project(name)
-
-    server_result = start_project(name)
-
-    return {
-        "editor": editor_result,
-        "success": server_result["success"],
-        "servers": server_result
-    }
-
 
 # ==========================================================
 # 6. TOOL SCHEMA GENERATOR
@@ -682,7 +614,7 @@ RISKY.update({
 # ==========================================================
 
 SYSTEM = f"""
-Your name is {brand.NAME} ({brand.DISPLAY}), short for {brand.FULL}. Always introduce yourself as {brand.NAME}, even if older conversations use a former name.
+Your name is {brand.NAME} ({brand.DISPLAY}), short for {brand.FULL}. Use {brand.NAME} when asked your name. Skip introductions during tasks. Never claim to be waiting for tools.
 You are Arjo's intelligent personal AI assistant
 running on his {platform.system()} computer.
 
@@ -728,17 +660,6 @@ DESKTOP AUTOMATION:
 - Prefer dedicated tools over arbitrary shell commands.
 
 PROJECT KNOWLEDGE:
-
-The user's registered projects include:
-
-- FloodWatch: Flash flood prediction and geospatial ML.
-- VisionDrive: YOLO-based intelligent driver assistance.
-- Car Copilot: NLU and intent interpretation.
-- CUDA Programming: GPU computing and parallel algorithms.
-- Generative AI: LLM and RAG applications.
-- {brand.NAME}: Personal AI desktop assistant. Its existing project key is ORION.
-- MCP: Model Context Protocol.
-- Machine Learning: ML experimentation.
 
 PROJECT MANAGEMENT:
 
@@ -1200,7 +1121,36 @@ app.add_middleware(
 # 12. TOOL EXECUTION
 # ==========================================================
 
-def execute_tool(name, arguments):
+def execute_tool(name, arguments, *, local=False):
+    if name not in FUNCS:
+        return {"success":False,"error":"Unknown tool"}
+    state = current.get()
+    field = "name" if name in {"open_project","open_project_folder","start_project","open_and_start_project"} else "project"
+    project = None
+    if state and not local and field in arguments and name not in PRODUCTIVITY_HANDLERS and name not in MEMORY_HANDLERS:
+        items = dialogue.catalog()
+        keys = dialogue.resolve(arguments[field],state,workspace,items)
+        if len(keys)!=1:
+            return {"success":False,"error":"Multiple projects matched." if keys else "No verified project matched."}
+        key = keys[0]
+        project = items[key]
+        arguments = dict(arguments,**{field:key})
+        state.emit("PROJECT_PATH_VALIDATED","tool_registry")
+    result = invoke(name,lambda:_run_tool(name,arguments))
+    if project and (isinstance(result,str) or isinstance(result,dict) and result.get("success") is True):
+        if state.activate(key,project):
+            service = arguments.get("service","")
+            app_name = {"open_project":"vscode","open_project_folder":"explorer"}.get(name,"")
+            state.success(name,key,app_name,service)
+            if service and isinstance(result,dict):
+                if name=="stop_development_service":
+                    state.service_update(key,service,{"running":False})
+                elif result.get("pid"):
+                    state.service_update(key,service,result)
+    return result
+
+
+def _run_tool(name, arguments):
 
     if name not in FUNCS or name in TOOL_GROUPS["vision"]:
 
@@ -1222,7 +1172,7 @@ def execute_tool(name, arguments):
         return result
 
     except Exception as error:
-        traceback.print_exc()
+        trace("REQUEST_FAILED",name,type(error).__name__)
 
         hud_state.add_log(
             f"Tool failed: {name}"
@@ -1269,8 +1219,10 @@ def remove_expired_approvals():
     ]
 
     for key in expired:
-
-        pending.pop(key, None)
+        operation = pending.pop(key)
+        state = sessions.get(operation.get("sid"))
+        if state:
+            state.complete_approval(key,{"reply":"That approval request has expired."},"expired")
 
 
 # ==========================================================
@@ -1281,7 +1233,7 @@ class Chat(BaseModel):
     session_id: str | None = Field(default=None,pattern=r"^[a-zA-Z0-9_-]{1,64}$")
 
     text: str
-    voice_context: list[VoiceTurn] = Field(default_factory=list, max_length=20)
+    voice_context: list[VoiceTurn] = Field(default_factory=list, max_length=30)
 
 
 class Confirm(BaseModel):
@@ -1377,10 +1329,14 @@ def local_command(text):
     research_reply = handle_research_command(text)
 
     if research_reply is not None:
+        if current.get():
+            current.get().intent = "public_research"
         return research_reply
     
     internet_reply = direct_internet_reply(text)
     if internet_reply is not None:
+        if current.get():
+            current.get().intent = "public_research"
         return internet_reply
 
     command = text.casefold().strip()
@@ -1432,18 +1388,80 @@ def local_command(text):
     return None
 
 from core.context import dialogue_manager as dialogue
-from core.context.session_context import get_session, CFG as CONTEXT_SETTINGS, RESET, CANCEL
+from core.context.session_context import bind, current, sessions, request_scope, request_trace, trace, invoke, get_session, CFG as CONTEXT_SETTINGS, RESET, CANCEL
 from core.context.action_continuation import finish as finish_context_action
+
+
+@app.get("/api/workspace/conversation")
+def conversation_status(http_request: Request):
+    verify_memory_access(http_request,http_request.headers.get("X-Memory-Key"))
+    with agent_lock:
+        state = sessions.get("desktop")
+        remaining = max(0,int(state.touched+CONTEXT_SETTINGS["conversation"]["session_idle_timeout_minutes"]*60-time.monotonic())) if state else 0
+        if not remaining:
+            return {"session":"desktop","status":"expired" if state else "idle","turns":0}
+        return dict(session=state.sid,status="active",turns=len(state.turns),expires_in_seconds=remaining,
+                    topic=state.topic,project=(state.active_project or {}).get("name"),
+                    entities=list(state.entities),pending=state.pending.action if state.pending else None,
+                    last_action=state.last[0] if state.last else None,retrieval=state.last_retrieval)
+
+
+class Delivery(BaseModel):
+    session_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")
+    request_id: str = Field(pattern=r"^[0-9a-f]{32}$")
+
+
+class LocalVoiceTurn(BaseModel):
+    session_id: str = Field(pattern=r"^[a-zA-Z0-9_-]{1,64}$")
+    text: str = Field(max_length=800)
+    answer: str = Field(max_length=1800)
+
+
+@app.post("/api/voice/local-turn")
+def local_voice_turn(body: LocalVoiceTurn,http_request: Request):
+    verify_memory_access(http_request,http_request.headers.get("X-Memory-Key"))
+    with request_scope("voice_local") as info,agent_lock:
+        state = get_session(body.session_id)
+        with bind(state):
+            state.intent = "voice_control"
+            state.emit("LOCAL_COMMAND_EXECUTED","voice")
+            state.record(body.text,{"reply":body.answer,"private":True})
+        return {"request_id":info["id"]}
+
+
+@app.post("/api/voice/interrupted")
+def interrupted(body: Delivery,http_request: Request):
+    verify_memory_access(http_request,http_request.headers.get("X-Memory-Key"))
+    with agent_lock:
+        state = sessions.get(body.session_id)
+        if state and state.turn_meta and state.turn_meta[-1]["id"]==body.request_id:
+            state.previous_delivery = "interrupted"
+            state.turn_meta[-1]["delivery"] = "interrupted"
+            if state.chat.dialogue and state.turn_meta[-1]["public"]:
+                state.chat.dialogue[-1]["interrupted"] = True
+            with request_scope("delivery",body.request_id),bind(state):
+                state.emit("CONTEXT_PRESERVED_AFTER_INTERRUPTION","voice")
+        return {"received":True}
 
 
 @app.post("/chat")
 def chat(request: Chat, http_request: Request):
+    with request_scope("chat") as info:
+        response = _chat(request,http_request)
+        return dict(response,request_id=info["id"])
+
+
+def _chat(request,http_request):
     key = http_request.headers.get("X-Memory-Key")
     if not CONTEXT_SETTINGS["enabled"] or not (request.session_id or key):
         return dispatch_chat(request,http_request)
     verify_memory_access(http_request,key)
     sid = request.session_id or "desktop"
     cmd = dialogue.clean(request.text)
+    active = sessions.get(sid)
+    if cmd in CANCEL and active and active.starting:
+        active.cancel_start.set()
+        return {"reply":"Server cancellation requested.","private":True}
     # Engineering cancellation must reach the stop event even during approval.
     if cmd=="cancel the current engineering task":
         return dispatch_chat(request,http_request)
@@ -1457,47 +1475,92 @@ def chat(request: Chat, http_request: Request):
                     pending.pop(token)
             if cmd in CANCEL:
                 hud_state.update("STANDBY","Operation cancelled")
-                return {"reply":"Cancelled.","private":True}
+                state = get_session(sid)
+                response = {"reply":"Cancelled.","private":True}
+                with bind(state):
+                    state.intent = "cancel"
+                    state.record(request.text,response)
+                return response
             return {"reply":"Starting fresh. Saved memories are unchanged.","private":True}
         state = get_session(sid)
-        if pending:
-            return {"reply":"An operation is awaiting approval.","private":True}
-
-        def approve(name,args,action,item,preview=None):
-            token = uuid.uuid4().hex
-            description = f"{name} for {args['project']} / {args['service']}"
-            if preview:
-                description = (f"Run {preview['label']} once in {preview['cwd']} on {preview['url']}? "
-                               "This executes local project code and dependencies.")
-            pending[token] = dict(name=name,arguments=args,preview=preview,expires_at=time.monotonic()+APPROVAL_TIMEOUT,
-                                  sid=sid,owner=state,action=action,item=item,
-                                  voice=http_request.headers.get("X-Orion-Voice")=="1")
-            hud_state.update("AWAITING APPROVAL","Local project operation")
-            prompt = description if preview else "Approval required for "+description+"."
-            return {"reply":prompt,"private":True,
-                    "confirm":{"id":token,"what":description}}
-
-        try:
-            response = dialogue.handle(request.text,state,workspace,execute_tool,approve)
-        except Exception as exc:
-            print("[CONTEXT]",type(exc).__name__,flush=True)
-            return {"reply":"I couldn't verify or complete that project request.","private":True}
-        if response is None:
-            context = state.chat.context(cmd)
-            if context and request.voice_context and request.voice_context[-1].interrupted:
-                context[-1]["interrupted"] = True
-            request = request.model_copy(update={"voice_context":[VoiceTurn(**turn) for turn in context]})
-            response = dispatch_chat(request,http_request,state)
-        state.record(request.text,response)
-        return response
+        with bind(state):
+            state.intent = ""
+            response = _session_chat(state,request,http_request,sid,cmd)
+            state.record(request.text,response)
+            return response
 
 
-def dispatch_chat(request, http_request, state=None):
+def _session_chat(state,request,http_request,sid,cmd):
+    if pending:
+        recall = state.recall(cmd)
+        if recall:
+            return recall
+        state.intent = "approval_wait"
+        return {"reply":"An operation is awaiting approval.","private":True}
+
+    if cmd=="reschedule it to tomorrow" and state.focus=="reminders":
+        cfg = load_productivity_settings()
+        if not (cfg["enabled"] and cfg["integration"]["enabled"] and cfg["integration"]["local_commands"]):
+            return {"reply":"Local productivity commands are disabled.","private":True}
+        from datetime import datetime,timedelta
+        result = state.entities["reminders"]
+        row = next((r for r in result["items"] if r["id"]==result.get("selected")),None)
+        if not row:
+            return {"reply":"Which reminder from the list?","private":True}
+        from core.productivity.productivity_tools import list_productivity_reminders
+        if not any(r["id"]==row["id"] for r in list_productivity_reminders().get("reminders",[])):
+            return {"reply":"That reminder is no longer pending.","private":True}
+        when = datetime.fromisoformat(row["scheduled_at"]).astimezone()
+        tomorrow = (datetime.now().astimezone()+timedelta(days=1)).date()
+        when = when.replace(year=tomorrow.year,month=tomorrow.month,day=tomorrow.day)
+        token = uuid.uuid4().hex
+        pending[token] = dict(name="reschedule_reminder",arguments={},sid=sid,owner=state,
+                              expires_at=time.monotonic()+APPROVAL_TIMEOUT,reminder_update=dict(row,new_time=when.isoformat()))
+        prompt = "Reschedule "+row["title"]+" to "+when.strftime("%A at %H:%M")+"?"
+        return {"reply":prompt,"confirm":{"id":token,"what":prompt},"private":True}
+
+    def approve(name,args,action,item,preview=None):
+        token = uuid.uuid4().hex
+        description = f"{name} for {item['name']} {args.get('service','')}".strip()
+        if preview:
+            description = (f"{action.title()} {preview['label']} once in {preview['cwd']} on loopback? "
+                           "This executes local project code and dependencies.")
+        pending[token] = dict(parent=request_trace.get()["id"],name=name,arguments=args,preview=preview,expires_at=time.monotonic()+APPROVAL_TIMEOUT,
+                              sid=sid,owner=state,action=action,item=item,
+                              voice=http_request.headers.get("X-Orion-Voice")=="1")
+        hud_state.update("AWAITING APPROVAL","Local project operation")
+        prompt = description if preview else "Approval required for "+description+"."
+        return {"reply":prompt,"private":True,
+                "confirm":{"id":token,"what":description}}
+
+    try:
+        response = dialogue.handle(request.text,state,workspace,lambda n,a:execute_tool(n,a,local=True),approve)
+    except Exception as exc:
+        trace("REQUEST_FAILED","local",type(exc).__name__)
+        return {"reply":"I couldn't verify or complete that project request.","private":True}
+    if response is not None:
+        state.emit("LOCAL_COMMAND_EXECUTED","dialogue")
+    if response is None:
+        context = state.chat.context(cmd)
+        if context and state.chat.dialogue and state.chat.dialogue[-1]["interrupted"]:
+            context[-1]["interrupted"] = True
+        if context and request.voice_context and request.voice_context[-1].interrupted:
+            context[-1]["interrupted"] = True
+        request = request.model_copy(update={"voice_context":[VoiceTurn(**turn) for turn in context]})
+        trace("INTENT_RESOLVED","dispatch")
+        response = dispatch_chat(request,http_request,state,approve)
+    return response
+
+
+def dispatch_chat(request, http_request, state=None, approve=None):
     local = workspace_commands.match(request.text)
     if local:
+        if state:
+            state.intent = "workspace"
+            state.emit("LOCAL_COMMAND_EXECUTED","workspace")
         verify_memory_access(http_request, http_request.headers.get("X-Memory-Key"))
         try:
-            reply = workspace_commands.handle(local,workspace,getattr(app.state,"vision",None),state)
+            reply = invoke("workspace",lambda:workspace_commands.handle(local,workspace,getattr(app.state,"vision",None),state))
             if local in {"pause","resume","scan"}:
                 hud_state.add_log("Workspace: "+reply)
         except Exception:
@@ -1508,7 +1571,10 @@ def dispatch_chat(request, http_request, state=None):
     if vision_action:
         verify_memory_access(http_request, http_request.headers.get("X-Memory-Key"))
         print(f"[VISION] Local action={vision_action}", flush=True)
-        reply = FUNCS["handle"](vision_action, request.text)
+        reply = invoke("vision",lambda:FUNCS["handle"](vision_action, request.text))
+        if state:
+            state.intent = "screen"
+            state.result("vision","screen",action=vision_action,reply=str(reply)[:1800])
         if vision_action in ("capture", "revisit", "plan"):
             print(f"[VISION] State={app.state.vision.state}", flush=True)
         return {"reply": reply, "private": True}
@@ -1518,7 +1584,7 @@ def dispatch_chat(request, http_request, state=None):
     if engineering_command:
         verify_memory_access(http_request, http_request.headers.get("X-Memory-Key"))
         try:
-            reply = engineering_commands.handle(engineering_command, app.state.engineering)
+            reply = invoke("engineering",lambda:engineering_commands.handle(engineering_command, app.state.engineering))
         except Exception:
             reply = "Engineering unavailable or busy. Check the local dashboard."
         return {"reply": reply, "private": True}
@@ -1579,6 +1645,8 @@ def dispatch_chat(request, http_request, state=None):
         try:
             memory_reply = handle_memory_command(text)
             if memory_reply is not None:
+                if state:
+                    state.remember_tool("memory",memory_reply)
                 return {"reply": memory_reply}
         except Exception:
             traceback.print_exc()
@@ -1588,6 +1656,8 @@ def dispatch_chat(request, http_request, state=None):
         try:
             productivity_reply = handle_productivity_command(text)
             if productivity_reply is not None:
+                if state:
+                    state.remember_tool("productivity",productivity_reply)
                 print(
                     "[LOCAL] Productivity command handled",
                     flush=True
@@ -1641,6 +1711,10 @@ def dispatch_chat(request, http_request, state=None):
             local_reply = local_command(text)
 
             if local_reply is not None:
+                if state:
+                    state.intent = state.intent or "local_lookup"
+                    state.remember_tool(state.intent,local_reply)
+                    state.emit("LOCAL_COMMAND_EXECUTED","lookup")
 
                 print(
                     "[LOCAL] Command executed without Groq",
@@ -1652,7 +1726,7 @@ def dispatch_chat(request, http_request, state=None):
                     add_history("assistant", local_reply)
 
                 return {
-                    "reply": local_reply
+                    "reply": local_reply,"conversational": bool(state and state.intent=="public_research" and not memory_request)
                 }
 
         except Exception as error:
@@ -1700,6 +1774,16 @@ def dispatch_chat(request, http_request, state=None):
                 messages = with_dialogue(messages, context)
                 selected_tools = []
 
+            if state:
+                if (CONTEXT_SETTINGS["privacy"]["external_context_disclosure"] and
+                        re.search(r"\b(?:it|its|that project|this project|last result)\b",text,re.I)
+                        and state.active_project and not memory_request):
+                    metadata = {k:state.active_project.get(k) for k in ("name","technologies")}
+                    messages.insert(-1,{"role":"user","content":"Referenced project metadata: "+json.dumps(metadata)})
+                    selected_tools = []
+                if context and state.public_summary:
+                    messages.insert(1,{"role":"user","content":"Earlier discussion topics: "+state.public_summary})
+                state.emit("LLM_CONTEXT_BUILT","conversation",str(len(context)))
             # Verify that tool schemas are serializable.
             json.dumps(selected_tools)
             allowed_names = {item["function"]["name"] for item in selected_tools}
@@ -1707,7 +1791,7 @@ def dispatch_chat(request, http_request, state=None):
             seen_ids = set()
             read_only = {"system_info", "developer_system_resources", "list_projects",
                          "get_city_time", "get_weather", "get_weather_forecast",
-                         "search_internet", "search_news", "development_service_status"}
+                         "search_internet", "search_news", "development_service_status", "discover_development_projects"}
             for iteration in range(MAX_TOOL_ITERATIONS + 1):
 
                 response = groq_completion(
@@ -1726,6 +1810,11 @@ def dispatch_chat(request, http_request, state=None):
                         or "No spoken summary was returned."
                     )
 
+                    if re.search(r"\b(?:please hold on|(?:i am|i.m|i.ll be|still) waiting for|wait for (?:the )?(?:discovery|tool) results|i.ll (?:first )?(?:look for|search for|check for))\b",reply,re.I):
+                        trace("REQUEST_FAILED","model","no_pending_job")
+                        if evidence:
+                            return {"reply":"The lookup finished. No further action is pending.","private":True}
+                        return {"reply":"No tool ran. I couldn't complete that request.","private":True}
                     if not memory_request and not voice:
 
                         add_history("assistant", reply)
@@ -1747,12 +1836,26 @@ def dispatch_chat(request, http_request, state=None):
                 })
 
                 for tool, name, arguments in parsed:
+                    if approve and name in {"start_project","open_and_start_project","start_development_service"}:
+                        subject = arguments.get("name") or arguments.get("project")
+                        from core.context.project_resolver import verified_project
+                        key,item = verified_project(subject,state=state,ws=workspace)
+                        if not any(k.casefold()==key.casefold() for k in server_manager.load_config()):
+                            response = dialogue.handle("start the development server of "+key,state,workspace,execute_tool,approve)
+                            if name=="open_and_start_project" and response.get("confirm"):
+                                token = response["confirm"]["id"]
+                                pending[token]["open_editor"] = True
+                                response["reply"] = "Open in VS Code and "+response["reply"]
+                                response["confirm"]["what"] = response["reply"]
+                            return response
                     if name in RISKY:
 
                         approval_id = uuid.uuid4().hex
 
                         pending[approval_id] = {
                             "voice": voice,
+                            "sid":state.sid if state else None,
+                            "parent":request_trace.get()["id"],
                             "name": name,
                             "arguments": arguments,
                             "expires_at": (
@@ -1817,6 +1920,7 @@ def dispatch_chat(request, http_request, state=None):
 
         except Exception as error:
 
+            trace("REQUEST_FAILED","chat",type(error).__name__)
             hud_state.add_log(
                 f"Chat error: {type(error).__name__}"
             )
@@ -1847,6 +1951,24 @@ def dispatch_chat(request, http_request, state=None):
 
 @app.post("/confirm")
 def confirm(request: Confirm):
+    with agent_lock, request_scope("confirm",pending.get(request.id,{}).get("parent")) as info:
+        op = pending.get(request.id,{})
+        state = get_session(op["sid"]) if op.get("sid") else None
+        with bind(state):
+            if state and op.get("name") in ("start_development_service","restart_development_service"):
+                state.starting = True
+                state.cancel_start.clear()
+            try:
+                response = _confirm(request)
+                if state:
+                    state.complete_approval(request.id,response)
+                return dict(response,request_id=info["id"])
+            finally:
+                if state:
+                    state.starting = False
+
+
+def _confirm(request):
 
     with agent_lock:
 
@@ -1865,6 +1987,16 @@ def confirm(request: Confirm):
 
         name = operation["name"]
         arguments = operation["arguments"]
+        if operation.get("reminder_update"):
+            from core.productivity.reminder_manager import reminder_manager
+            from core.productivity.productivity_tools import list_productivity_reminders
+            item = operation["reminder_update"]
+            if (not current.get() or current.get() is not operation["owner"] or
+                    not any(r["id"]==item["id"] and r["scheduled_at"]==item["scheduled_at"]
+                            for r in list_productivity_reminders().get("reminders",[]))):
+                return {"reply":"The reminder changed or expired.","private":True}
+            result = invoke("reschedule_reminder",lambda:reminder_manager.reschedule_reminder(item["id"],item["new_time"]))
+            return {"reply":("Rescheduled for "+item["new_time"] if result["success"] else "Rescheduling failed."),"private":True}
         if name in MEMORY_HANDLERS and not load_memory_settings().get("enabled", True):
             return {"reply": "Memory is disabled, sir."}
 
@@ -1877,16 +2009,23 @@ def confirm(request: Confirm):
             state = get_session(operation["sid"])
             if state is not operation["owner"] or not dialogue.valid(operation["item"]):
                 return {"reply":"Project or conversation changed. Request expired.","private":True}
+            if operation.get("open_editor"):
+                editor = execute_tool("open_project",{"name":arguments["project"]})
+                if isinstance(editor,dict) and editor.get("success") is False:
+                    return {"reply":"Could not open the verified project in VS Code.","private":True}
             if operation.get("preview"):
                 try:
-                    result = server_manager.start(**arguments,approved_preview=operation["preview"])
+                    method = server_manager.restart if operation["action"]=="restart" else server_manager.start
+                    result = invoke(name,lambda:method(**arguments,approved_preview=operation["preview"]))
                 except (OSError,ValueError):
                     result = {"success":False,"message":"The local development process failed to start."}
             else:
-                result = execute_tool(name,arguments)
+                result = execute_tool(name,arguments,local=True)
             hud_state.update("STANDBY","Project operation complete")
+            if isinstance(result,str) or isinstance(result,dict) and result.get("success"):
+                state.activate(arguments["project"],operation["item"])
             return finish_context_action(state,operation["action"],arguments["project"],"",
-                                         arguments["service"],result)
+                                         arguments.get("service",""),result)
 
         result = execute_tool(
             name,
@@ -2045,9 +2184,11 @@ def reject(request: Reject):
             "Operation cancelled."
         )
 
-        return {
-            "reply": "Operation cancelled, sir."
-        }
+        response = {"reply": "Operation cancelled, sir."}
+        state = sessions.get(operation.get("sid"))
+        if state:
+            state.complete_approval(request.id,response,"cancelled")
+        return response
 
 
 # ==========================================================

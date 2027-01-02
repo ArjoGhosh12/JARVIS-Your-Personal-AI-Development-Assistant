@@ -53,7 +53,7 @@ def match(text):
     cmd = normalize(text)
     if cmd in ("fix this error","fix this code","prepare a fix","fix that error","fix the error on my screen","fix this terminal error"):
         return "plan"
-    if cmd in ("inspect that code","what is causing that error","what's causing that error","what about that","explain that function",
+    if cmd in ("explain the error you found","inspect that code","what is causing that error","what's causing that error","what about that","explain that function",
                "what does that error mean","which line is causing the problem","how can i fix it","what should i do next"):
         return "revisit"
     if cmd in MODES and cmd != "read":

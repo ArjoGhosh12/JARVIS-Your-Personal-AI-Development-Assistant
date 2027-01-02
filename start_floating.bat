@@ -4,4 +4,4 @@ cd /d "%~dp0"
 
 title ORION Floating Assistant
 
-".venv\Scripts\python.exe" start_floating.py
+"%USERPROFILE%\miniconda3\envs\orion\python.exe" start_floating.py

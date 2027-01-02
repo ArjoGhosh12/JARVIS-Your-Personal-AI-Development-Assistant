@@ -287,7 +287,10 @@ class Orion:
             reply = self.session.resolve(cmd)
         if reply is not None:
             if reply:
+                record = self.assistant.local_turn(command,reply)
                 self.speak(reply, private=True)
+                if self.interrupted and record:
+                    self.assistant.interrupted(record)
             return reply
         if proactive_match(command) in (COMMANDS[5], COMMANDS[6], COMMANDS[8]):
             self.speak("After the prompt, press Control Shift Y to approve or Control Shift N to reject.")
@@ -300,6 +303,8 @@ class Orion:
         self.session.remember(request, response)
         reply = response.get("reply", "Unable to complete the request.")
         self.speak(reply, private=response.get("private", False))
+        if self.interrupted and response.get("request_id"):
+            self.assistant.interrupted(response["request_id"])
         if self.interrupted and self.session.dialogue:
             self.session.dialogue[-1]["interrupted"] = True
 

@@ -28,10 +28,42 @@ def ordinal(text):
 
 def parse(cmd,context=False):
     """Return action, subject and application. Keep generic app/URL commands independent."""
-    m = re.fullmatch(r"(start|run|stop) (?:(?:its|the|my|that|this) )?(?:dev(?:elopment)? )?server(?: for (.+))?",cmd)
+    cmd = re.sub(r"\bit['\u2019]s\b","its",cmd)
+    cmd = re.sub(r"[,.!?;:]+\s*"," ",cmd).strip() if "server" in cmd else cmd
+    cmd = re.sub(r"^now\s+","",cmd)
+    if cmd=="launch the website":
+        return "start","it",""
+    locally = re.fullmatch(r"(?:run|start|launch) (.+?) locally",cmd)
+    if locally:
+        return "start",locally[1] if locally[1]!="the website" else "it",""
+    prefix = re.fullmatch(r"for (.+?),? (start|restart|run|launch|open|stop) (.+)",cmd)
+    if prefix:
+        cmd = prefix[2]+" "+prefix[3]
+    subject = prefix[1] if prefix else "it"
+    m = re.fullmatch(r"(?:run|start|launch|open) (?:the |its )?(frontend|backend|website locally)",cmd)
     if m:
-        return ("stop" if m[1]=="stop" else "start",m[2] or "it","")
-    if context and cmd in {"check the errors","check errors","show the errors","check its errors","check the logs"}:
+        return "start",subject,m[1] if m[1]!="website locally" else ""
+    m = re.fullmatch(r"(open|start|run|launch|stop|restart) (?:(its|the|my|that|this) )?"
+                     r"(?:(?:local )?dev(?:elopment)? )?server(?:(?: for| of| in) (.+))?",cmd)
+    if m:
+        return (m[1] if m[1] in ("stop","restart") else "start",m[3] or subject,"")
+    if prefix:
+        return None
+    m = re.fullmatch(r"open (?:the )?(.+?) folder",cmd)
+    if m and not re.search(r"[:/\\]",m[1]):
+        return "open",m[1],"explorer"
+    if cmd in {"inspect this project","inspect the project structure","analyze this project's structure"}:
+        return "structure","it",""
+    m = re.fullmatch(r"(?:run|start|launch) (this project|that project|the project|it)",cmd)
+    if m:
+        return "start","it",""
+    m = re.fullmatch(r"(?:open|start|run|launch) (.+?)(?:'s)? (?:dev(?:elopment)? )?server",cmd)
+    if m:
+        return "start",m[1],""
+    m = re.fullmatch(r"(?:check|show|review) (?:my |the |its )?(?:git )?(changes|git status|staged changes)(?: (?:in|for|of) (.+))?",cmd)
+    if m:
+        return ({"changes":"git","git status":"status","staged changes":"staged"}[m[1]],m[2] or "it","")
+    if context and cmd in {"check for errors","check the errors","check errors","show the errors","check its errors","check the logs"}:
         return "errors","it",""
     m = re.fullmatch(rf"use ({APPS})",cmd)
     if context and m:

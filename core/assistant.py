@@ -60,6 +60,25 @@ class OrionAssistant:
                 "reply": "The backend request failed. Check the connection and local access settings."
             }
 
+    def local_turn(self,command,reply):
+        if self.memory_key:
+            try:
+                response = self.session.post(self.base_url+"/api/voice/local-turn",timeout=1,allow_redirects=False,
+                    headers={"X-Memory-Key":self.memory_key},json={"session_id":self.session_id,
+                                                                    "text":command[:800],"answer":reply[:1800]})
+                return response.json().get("request_id")
+            except (ValueError,requests.RequestException):
+                pass
+
+    def interrupted(self,request_id):
+        if request_id and self.memory_key:
+            try:
+                self.session.post(self.base_url+"/api/voice/interrupted",timeout=1,allow_redirects=False,
+                                  headers={"X-Memory-Key":self.memory_key},
+                                  json={"session_id":self.session_id,"request_id":request_id})
+            except requests.RequestException:
+                pass
+
     def confirm(self, confirmation_id):
 
         try:

@@ -84,7 +84,8 @@ class VoiceApprovals(unittest.TestCase):
 
 class Engineering(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory()
+        folder = tempfile.TemporaryDirectory(dir=Path.cwd()) if self._testMethodName in {
+            "test_registry_defaults_and_ambiguity","test_voice"} else tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name).resolve() / "repo"
         self.root.mkdir()
@@ -138,9 +139,9 @@ class Engineering(unittest.TestCase):
     def test_registry_defaults_and_ambiguity(self):
         from core import project_manager
         config = self.root.parent/"registry.json"
-        config.write_text(json.dumps({"Fixture":{"aliases":["shared"]},
-                                      "Other":{"name":"Alternate","aliases":["shared"]}}))
-        with patch.object(project_manager,"CONFIG_PATH",config):
+        config.write_text(json.dumps({"Fixture":{"path":str(self.root),"aliases":["shared"]},
+                                      "Other":{"path":str(self.root.parent),"name":"Alternate","aliases":["shared"]}}))
+        with patch.object(project_manager,"CONFIG_PATH",config), patch("core.workspace.project_registry.records",return_value=[]):
             self.assertEqual(project_manager.list_projects(),"Fixture, Alternate")
             self.assertEqual(project_manager.find_project("fixture")[1]["name"],"Fixture")
             with self.assertRaises(ValueError):
@@ -409,8 +410,9 @@ class Engineering(unittest.TestCase):
     def test_voice(self):
         agent=Mock()
         agent.sessions.return_value=[]
-        projects={"Fixture":{"aliases":["my fixture"]},"Other":{}}
-        with patch("core.engineering.engineering_commands.load_projects",return_value=projects):
+        projects={"Fixture":{"name":"Fixture","path":str(self.root),"aliases":["my fixture"]},
+                  "Other":{"name":"Other","path":str(self.root.parent)}}
+        with patch("core.project_manager.configured_projects",return_value=projects), patch("core.workspace.project_registry.records",return_value=[]):
             cmd=engineering_commands.match("Orion, analyze my Fixture project.")
             engineering_commands.handle(cmd,agent)
             agent.create.assert_called_once_with("Fixture",cmd,[])

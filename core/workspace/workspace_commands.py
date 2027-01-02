@@ -58,14 +58,22 @@ def handle(cmd, ws, vision=None, state=None):
             ws.change("forget",value,kind,confirm=True)
             return "Pattern dismissed."
         projects = list(ws.projects())
-        if cmd=="active":
-            return next((p["name"] for p in projects if ws.current and p["id"]==ws.current[0]),
-                        "No active editor project identified.")
-        if cmd=="latest":
-            return projects[0]["path"] if projects else "No projects discovered yet."
-        if cmd=="list" or cmd.startswith("use "):
-            return ", ".join(p["name"] for p in projects if cmd=="list" or any(
-                cmd[4:]==v.casefold() for v in p["languages"]+p["frameworks"]+p["tools"])) or "No matching projects."
+        if cmd in {"active","latest","list"} or cmd.startswith("use "):
+            if cmd=="active":
+                projects = [p for p in projects if ws.current and p["id"]==ws.current[0]]
+            elif cmd=="latest":
+                projects = projects[:1]
+            elif cmd.startswith("use "):
+                projects = [p for p in projects if any(cmd[4:]==v.casefold()
+                            for v in p["languages"]+p["frameworks"]+p["tools"])]
+            if state is not None:
+                rows = [dict(p,category="project",directory=True) for p in projects[:6]]
+                filesystem_commands.remember_results(state,rows,"workspace")
+            if cmd=="active":
+                return projects[0]["name"] if projects else "No active editor project identified."
+            if cmd=="latest":
+                return projects[0]["path"] if projects else "No projects discovered yet."
+            return ", ".join(p["name"] for p in projects) or "No matching projects."
         if cmd in {"today","yesterday","activity"}:
             day = date.today()-timedelta(days=int(cmd=="yesterday"))
             names = {p["id"]:p["name"] for p in projects}

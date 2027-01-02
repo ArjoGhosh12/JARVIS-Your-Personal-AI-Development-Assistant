@@ -2,42 +2,13 @@
 import subprocess
 from pathlib import Path
 
-from core.developer.discovery import discover_projects
 
 
 def resolve_project(project_name):
 
-    name = project_name.strip().casefold()
-
-    from core.workspace.project_registry import lookup
-    configured = lookup(name)
-    if configured:
-        return configured
-    projects = discover_projects()
-
-    exact = [
-        project for project in projects
-        if project["name"].casefold() == name
-    ]
-
-    if len(exact) == 1:
-        return Path(exact[0]["path"])
-
-    matches = [
-        project for project in projects
-        if name and name in project["name"].casefold()
-    ]
-
-    if len(matches) == 1:
-        return Path(matches[0]["path"])
-
-    if len(matches) > 1:
-        raise ValueError(
-            "Multiple projects matched: "
-            + ", ".join(p["name"] for p in matches)
-        )
-
-    raise ValueError(f"Project not found: {project_name}")
+    from core.context.project_resolver import verified_project
+    _,item = verified_project(project_name)
+    return Path(item["path"])
 
 
 def inspect_registered(path, *arguments):

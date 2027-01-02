@@ -65,7 +65,8 @@ class Conversation:
                     r"show (?:me )?(?:my |the )?(?:projects|notes|services|tasks|reminders)|"
                     r"check|list (?:my |the )?(?:projects|notes|services|tasks|reminders)|"
                     r"read|find|execute|cancel|shutdown|exit|go to)\b", cmd):
-            self.dialogue.clear()
+            if not self.options.get("backend_history"):
+                self.dialogue.clear()
             return []
         # Keep whole pairs and always prefer the most recent exchanges.
         pairs, budget = [], self.options.get("context_characters",6000)
@@ -79,7 +80,8 @@ class Conversation:
     def remember(self, question, response):
         if (response.get("conversational") is not True or response.get("private")
                 or "confirm" in response or not response.get("reply")):
-            self.dialogue.clear()
+            if not self.options.get("backend_history"):
+                self.dialogue.clear()
             return
         self.dialogue.append(dict(question=question[:800], answer=response["reply"][:1800],
                                   interrupted=False))
@@ -128,7 +130,8 @@ class Conversation:
         if self.phase in ("followup", "resuming") and time.monotonic() > self.deadline:
             self.end()
         # The authenticated backend resolves non-destructive references using verified entities.
-        if self.options.get("managed_session") and cmd in {"open it","open that","open that one","launch it"}:
+        if self.options.get("managed_session") and cmd in {"open it","open that","open that one","launch it",
+                                                          "repeat that","say that again","what was the result"}:
             return None
         if cmd in ("forget this conversation", "clear conversation context", "start over", "new topic"):
             self.end()

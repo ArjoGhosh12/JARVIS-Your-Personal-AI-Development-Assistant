@@ -26,6 +26,11 @@ async function request(body) {
   if(!response.ok) throw Error(response.status===401?"Check your local memory key.":"Request failed ("+response.status+"). Check the input and monitoring service.");
   return response.json();
 }
+async function conversationInfo() {
+  const res = await fetch("/api/workspace/conversation",{headers:{"X-Memory-Key":key},cache:"no-store"});
+  if (res.ok) $("sessionInfo").textContent = Object.entries(await res.json())
+    .map(([label,value])=>label.replaceAll("_"," ")+" / "+(value || "none")).join("\n");
+}
 async function refresh(body) {
   try {
     $("message").textContent=body?await request(body):"";
@@ -199,6 +204,7 @@ async function askOrion(text) {
     }
     if (text==="new conversation") turns.replaceChildren();
     row(turns,"ORION / "+response.reply);
+    await conversationInfo();
     while (turns.children.length>20) turns.firstChild.remove();
   } catch (error) {
     row(turns,error.message);

@@ -177,13 +177,18 @@ The defaults in `config/context_settings.json` keep 30 recent turns and 30 recen
 | Open the previous project. / No, the other project. | Uses recent references and the last candidate list. |
 | Call this project studio. | Saves an explicit alias against the selected registry key. |
 | Find my guide.md. / Open the same file in VS Code. | Checks the indexed file identity and current availability before launching. |
+| Find my personal portfolio website. / Which project are we discussing? | Names the verified match. If the search returned several projects, ORION asks which one you mean. |
+| What was the last tool result? | Recalls the most recent tool reply in this session, including local workspace searches. |
+| Continue. | Repeats the outstanding clarification or reports the outcome of an approved, rejected or expired request. |
 | Open the project I opened yesterday in VS Code. | Uses recorded local opening events. Filesystem timestamps do not establish an opening. |
 | Start its development server. / Open it in Chrome. | Requires approval for startup and checks managed process and port status before browser launch. |
 | Check the errors. / Explain the second error. / Stop the server. | Requires approval to read recent service logs or stop a process. Explanations use recognized error categories from that result. |
 
 The local resolver uses configured labels, verified workspace paths, previous names, package metadata, confirmed aliases and bounded directory checks. Matching thresholds and candidate limits are configurable under `entity_resolution`. Descriptions are untrusted search evidence. Alias matches never transfer service permissions. An explicit saved editor preference can supply a missing application. Search and opening events do not establish that an editor finished loading a project.
 
-Enabled managed services keep their existing rules. For an automatically discovered project without service configuration, ORION may propose a single supervised loopback launch for an installed Next.js or Vite CLI when the manifest has a plain `next dev` or `vite` development script without pre/post hooks. Review the path before approving. This runs local project code and dependencies. It does not install packages or write service configuration. Changes to the proposal require fresh approval. Other scripts require configured services.
+Voice and dashboard requests resolve project references against the same workspace catalog used by folder, editor, Git and development tools. Opening a project establishes its ID and verified path in the current session. Try "Open my portfolio folder", then "Now for the portfolio site, run its development server". The backend checks the reference locally. If Groq selects a project start tool, the backend also resolves that reference and prepares an approval for the detected command.
+
+Service overrides come from the existing service configuration. Other verified projects can propose an installed Next.js, Vite, React Scripts, webpack or Astro development command, or a detected Python entry point for Django, FastAPI, Flask or Streamlit. ORION reads package manager metadata and lockfiles, checks for a supported script without lifecycle hooks, and presents the project directory and command before execution. Startup checks the managed process tree for an HTTP listener and records its actual URL. "Open it in Chrome", "Check for errors" and "Stop the server" use that service. An unsupported script or ambiguous project requires further configuration or clarification.
 
 Run `python -B -m unittest test_contextual_intelligence test_voice_dialogue test_workspace_intelligence test_filesystem_intelligence` in the ORION environment.
 

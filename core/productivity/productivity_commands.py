@@ -271,9 +271,14 @@ class ProductivityCommands:
 
         }:
 
-            return self.format_reminders(
-                list_productivity_reminders()
-            )
+            result = list_productivity_reminders()
+            from core.context.session_context import current
+            state = current.get()
+            if state and result.get("success"):
+                state.result("list_productivity_reminders","reminders",items=[
+                    {k:r.get(k) for k in ("id","title","scheduled_at")}
+                    for r in result.get("reminders",[])[:self.maximum_results]])
+            return self.format_reminders(result)
 
         # --------------------------------------------------
         # TASK CREATION

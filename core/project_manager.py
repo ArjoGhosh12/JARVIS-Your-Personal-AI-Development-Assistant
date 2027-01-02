@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 CONFIG_PATH = BASE_DIR / "config" / "projects.json"
 
-RUNNING_SERVICES = {}
+
 
 
 def configured_projects():
@@ -44,34 +44,8 @@ def normalize(text):
 
 def find_project(name):
 
-    projects = load_projects(automatic=True)
-
-    target = normalize(name)
-
-    matches = [(key, project) for key, project in projects.items()
-               if target and target in {normalize(item) for item in
-                   (key, project.get("name", key), *project.get("aliases", []))}]
-    if not matches:
-        from core.filesystem.filesystem_search import related
-        matches = [(k,p) for k,p in projects.items() if related(name,p.get("name",k))
-                   or related(name,Path(p.get("path","")).name)]
-    if len(matches) == 1:
-        key, project = matches[0]
-        if project.get("automatic"):
-            from core.workspace.project_registry import lookup
-            if lookup(key, automatic=True) != Path(project["path"]):
-                raise ValueError("Workspace location changed. Refresh discovery.")
-        return matches[0]
-    if matches:
-        raise ValueError("Multiple projects matched. "+" | ".join(p.get("path") or p.get("name",k) for k,p in matches[:6]))
-
-    from core.filesystem.filesystem_context import locate
-    suggestions = locate(name)
-    if suggestions:
-        raise ValueError("Possible locations pending verification. "+" | ".join(suggestions))
-    raise ValueError(
-        f"Project '{name}' is not registered."
-    )
+    from core.context.project_resolver import verified_project
+    return verified_project(name)
 
 
 def get_project_path(project):
@@ -127,7 +101,7 @@ def find_vscode():
 
 def list_projects():
 
-    projects = load_projects()
+    projects = load_projects(automatic=True)
 
     return ", ".join(
         project["name"]
@@ -177,98 +151,24 @@ def open_project_folder(name):
     )
 
 
-def start_project(name):
-
-    key, project = find_project(name)
-
-    root = get_project_path(project)
-
-    services = project.get("services", [])
-
-    if not services:
-
-        return (
-            f"No development services are configured "
-            f"for {project['name']}."
-        )
-
-    results = []
-
-    for service in services:
-
-        service_name = service["name"]
-
-        service_key = f"{key}:{service_name}"
-
-        existing = RUNNING_SERVICES.get(
-            service_key
-        )
-
-        if existing and existing.poll() is None:
-
-            results.append(
-                f"{service_name} already running"
-            )
-
-            continue
-
-        directory = (
-            root / service["directory"]
-        ).resolve()
-
-        if not directory.is_relative_to(root):
-
-            results.append(
-                f"{service_name}: invalid directory"
-            )
-
-            continue
-
-        if not directory.is_dir():
-
-            results.append(
-                f"{service_name}: directory not found"
-            )
-
-            continue
-
-        command = service["command"]
-
-        try:
-
-            process = subprocess.Popen(
-
-                command,
-
-                cwd=str(directory),
-
-                shell=False,
-
-                creationflags=(
-                    subprocess.CREATE_NEW_CONSOLE
-                )
-
-            )
-
-            RUNNING_SERVICES[service_key] = process
-
-            results.append(
-                f"{service_name} launched"
-            )
-
-        except Exception as error:
-
-            results.append(
-                f"{service_name} failed: {error}"
-            )
-
-    return "; ".join(results)
+def start_project(name, *, approved_preview=None):
+    from core.developer.server_manager import server_manager
+    key,item = find_project(name)
+    configured = server_manager.load_config()
+    overrides = next((v for k,v in configured.items() if k.casefold()==key.casefold()),None)
+    if overrides is None:
+        preview = server_manager.preview(key,Path(item["path"]))
+        if not preview:
+            return {"success":False,"message":"No supported development command was found."}
+        if approved_preview!=preview:
+            return {"success":False,"message":"The detected command requires one-time approval."}
+        return server_manager.start(key,"local-dev",approved_preview=approved_preview)
+    results = [server_manager.start(key,service) for service,data in overrides.items() if data.get("enabled")]
+    return {"success":bool(results) and all(r["success"] for r in results),"services":results,
+            "message":" ".join(r["message"] for r in results) or "No enabled services configured."}
 
 
 def open_and_start_project(name):
-
-    opened = open_project(name)
-
-    started = start_project(name)
-
-    return f"{opened} {started}"
+    editor = open_project(name)
+    result = start_project(name)
+    return dict(result,editor=editor)

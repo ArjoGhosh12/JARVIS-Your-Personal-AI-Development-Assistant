@@ -9,6 +9,7 @@
 <div id="content" hidden>
 <nav><button id="pause"></button><button id="scan">Rescan</button><button id="refresh">Refresh view</button><button id="restartOrion">Restart ORION</button><button id="lock">Lock</button></nav>
 <article><h2>Ask ORION</h2>
+<details><summary>Conversation diagnostics</summary><pre id="sessionInfo"></pre></details>
 <form id="conversation"><label>Shared with desktop voice <input id="utterance" maxlength="800" required placeholder="Open a project in VS Code"></label>
 <button id="ask" type="submit">Send</button> <button type="button" id="fresh">New conversation</button></form>
 <div id="turns" role="log" aria-live="polite"></div></article>

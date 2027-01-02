@@ -6,7 +6,17 @@ from pathlib import Path
 from core.developer.discovery import discover_projects
 
 
-def detect_services(project_path):
+def package_manager(package,root):
+    declared = str(package.get("packageManager","")).split("@")[0].lower()
+    locks = {"pnpm-lock.yaml":"pnpm","yarn.lock":"yarn","bun.lock":"bun",
+             "bun.lockb":"bun","package-lock.json":"npm","npm-shrinkwrap.json":"npm"}
+    if declared:
+        return declared if declared in locks.values() else None
+    found = {manager for name,manager in locks.items() if (root/name).is_file()}
+    return next(iter(found)) if len(found)==1 else None if found else "npm"
+
+
+def detect_services(project_path, *, python_only=False):
 
     root = Path(project_path)
     services = []
@@ -14,7 +24,7 @@ def detect_services(project_path):
     # Node.js applications
     package_file = root / "package.json"
 
-    if package_file.is_file():
+    if not python_only and package_file.is_file():
 
         package = json.loads(
             package_file.read_text(encoding="utf-8")
@@ -30,7 +40,7 @@ def detect_services(project_path):
                     "name": f"node-{script}",
                     "type": "node",
                     "cwd": str(root),
-                    "command": ["npm", "run", script],
+                    "command": [package_manager(package,root), "run", script],
                     "requires_configuration": True
                 })
 
@@ -50,9 +60,15 @@ def detect_services(project_path):
         })
 
     # FastAPI and Streamlit
-    for file in root.glob("*.py"):
+    from itertools import islice
+    from core.workspace.drive_monitor import plain
+    for file in islice(root.glob("*.py"),32):
 
         try:
+            if not plain(file) or file.stat().st_nlink!=1 or file.stat().st_size>131072:
+                continue
+            if python_only and file.stem.lower() not in {"app","main","server","api","streamlit_app"}:
+                continue
             source = file.read_text(
                 encoding="utf-8",
                 errors="ignore"
@@ -72,7 +88,7 @@ def detect_services(project_path):
                 if (
                     isinstance(value, ast.Call)
                     and isinstance(value.func, ast.Name)
-                    and value.func.id == "FastAPI"
+                    and value.func.id in ("FastAPI","Flask")
                 ):
 
                     for target in node.targets:
@@ -80,13 +96,13 @@ def detect_services(project_path):
                         if isinstance(target, ast.Name):
 
                             services.append({
-                                "name": f"fastapi-{file.stem}",
+                                "name": f"{value.func.id.lower()}-{file.stem}",
                                 "type": "python",
                                 "cwd": str(root),
                                 "command": [
                                     "python",
                                     "-m",
-                                    "uvicorn",
+                                    *(["flask","--app"] if value.func.id=="Flask" else ["uvicorn"]),
                                     f"{file.stem}:{target.id}"
                                 ],
                                 "requires_configuration": True

@@ -48,7 +48,7 @@ def make_tool(name, description, parameters=None,
 
 PROJECT = {
     "type": "string",
-    "description": "Exact registered or discovered project name"
+    "description": "Verified project ID, name or contextual reference"
 }
 
 SERVICE = {
